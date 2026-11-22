@@ -38,8 +38,8 @@ body{font:13px system-ui,sans-serif;background:var(--bg);color:var(--tx);display
 .sheet{background:#fff;color:#111;border:1px solid var(--bd);border-radius:4px;padding:16px}
 .dlg .sheet input.ptitle{width:100%;font-size:18px;font-weight:700;border:1px dashed #bbb;border-radius:4px;background:transparent;color:#111;padding:4px 6px;margin-bottom:4px}
 .sheet .pcount{font-size:11px;color:#555;margin-bottom:8px}
-.sheet table{font-size:11px}
-.sheet th{position:static;background:#e3eefc;color:#111;border-bottom:1px solid #999;cursor:default;white-space:normal}
+.sheet table{font-size:9px}
+.sheet th{font-size:9px;position:static;background:#e3eefc;color:#111;border-bottom:1px solid #999;cursor:default;white-space:normal}
 .sheet[data-st="En attente"] th{background:#ffeccc}
 .sheet[data-st="Gagné"] th{background:#dcf5e3}
 .sheet[data-st="Perdu"] th{background:#fde2e2}
@@ -196,8 +196,7 @@ tr.sel{background:var(--sel)!important}
     <input class="search" id="q" type="search" placeholder="Rechercher…">
   </div>
   <div class="main">
-    <div class="panel" id="panel"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Chargement…</td></tr></tbody></table></div>
-  </div>
+    <div class="panel" id="panel"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Chargement…</td></tr></tbody></table></div>  </div>
   <div class="foot"><span class="left"><span id="count"></span><button type="button" class="mapbtn" id="mapc" title="Afficher les consultations sur une carte de France">🌍 Carte</button></span><span class="fbtns"><button type="button" class="delbtn" id="delc" hidden>Supprimer</button><button type="button" class="prtbtn" id="prtc">Imprimer...</button></span></div>
   <div class="err" id="err"></div>
   <div class="lst" id="lst"></div>
