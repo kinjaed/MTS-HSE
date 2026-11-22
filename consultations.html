@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consultations</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1f2933;--mut:#6b7785;--bd:#d9dee4;--ac:#2563eb;--ok:#16a34a;--sel:#e0ebff;--pb:#e3eefc}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1f24;--card:#252b32;--tx:#e6e9ec;--mut:#9aa5b1;--bd:#3a424b;--ac:#3b82f6;--ok:#34c768;--sel:#1e3358;--pb:#1d2b44}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:8px;gap:8px}
+
+.bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.bar b{font-size:12px;letter-spacing:.05em;color:var(--mut)}
+.grp{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0}
+.pills{position:relative;display:flex;flex-wrap:wrap;flex:0 1 auto;min-width:0;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:3px}
+.slider{position:absolute;top:0;left:0;width:0;height:0;border-radius:16px;background:var(--ac);transition:transform .25s ease,width .25s ease,opacity .2s,background-color .25s;z-index:0;pointer-events:none}
+.pill{position:relative;z-index:1;flex:0 0 auto;border:0;background:none;color:var(--tx);padding:4px 12px;border-radius:16px;cursor:pointer;font:inherit;white-space:nowrap;transition:color .25s}
+.pill.on{color:#fff}
+.newbtn{margin-left:auto;padding:5px 14px;background:var(--ac);border:1px solid var(--ac);color:#fff;font:inherit;font-weight:600;border-radius:16px;cursor:pointer;white-space:nowrap}
+.newbtn:hover{background:#1d4ed8;border-color:#1d4ed8}
+.newbtn[hidden]{display:none}
+.newbtn[hidden]+.search{margin-left:auto}
+.search{width:200px;border:1px solid #b7dfc0;background:#e8f6ec;color:#1f2933;border-radius:16px;padding:5px 12px;font:inherit;outline:none}
+.search:focus{border-color:#6fbf85;box-shadow:0 0 0 2px #cdeed6}
+.search::placeholder{color:#6b8f74}
+.foot{color:var(--mut);font-size:12px;padding:0 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.delbtn{padding:4px 14px;border:1px solid #dc2626;background:var(--card);color:#dc2626;font:inherit;font-weight:600;border-radius:16px;cursor:pointer;white-space:nowrap}
+.delbtn:hover{background:#dc2626;color:#fff}
+.delbtn[hidden]{display:none}
+.fbtns{display:flex;gap:8px;margin-left:auto}
+.prtbtn{padding:4px 14px;border:1px solid #f2b705;background:#f2b705;color:#1f2933;font:inherit;font-weight:600;border-radius:16px;cursor:pointer;white-space:nowrap}
+.prtbtn:hover,.dlg button.gold:hover{background:#d9a404;border-color:#d9a404}
+.dlg button.gold{background:#f2b705;border-color:#f2b705;color:#1f2933;font-weight:600}
+/* Impression : aperçu puis A4 paysage */
+.sheet{background:#fff;color:#111;border:1px solid var(--bd);border-radius:4px;padding:16px}
+.dlg .sheet input.ptitle{width:100%;font-size:18px;font-weight:700;border:1px dashed #bbb;border-radius:4px;background:transparent;color:#111;padding:4px 6px;margin-bottom:4px}
+.sheet .pcount{font-size:11px;color:#555;margin-bottom:8px}
+.sheet table{font-size:11px}
+.sheet th{position:static;background:#e3eefc;color:#111;border-bottom:1px solid #999;cursor:default;white-space:normal}
+.sheet[data-st="En attente"] th{background:#ffeccc}
+.sheet[data-st="Gagné"] th{background:#dcf5e3}
+.sheet[data-st="Perdu"] th{background:#fde2e2}
+.sheet td{border-bottom:1px solid #ccc;color:#111;white-space:normal;padding:4px 6px;vertical-align:top}
+.sheet tbody tr:nth-child(even){background:#f3f5f8}
+.sheet td.late{color:#dc2626;font-weight:600}
+.sheet thead{display:table-header-group}
+.sheet tr{page-break-inside:avoid}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important;padding:0!important;display:block!important}
+  body>*{display:none!important}
+  body>#modalP{display:block!important;position:static!important;background:none!important;padding:0!important}
+  #modalP .noprint{display:none!important}
+  #dlgP{width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:#fff!important;padding:0!important}
+  .sheet{border:0;padding:0}
+  .dlg .sheet input.ptitle{border:0;padding:0}
+}
+
+.main{flex:1;min-height:0;display:flex}
+.panel{flex:1;background:var(--card);border:2px solid var(--bd);border-radius:6px;overflow:auto;min-height:0;min-width:0}
+
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:var(--pb);text-align:left;font-size:11px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap;z-index:2;cursor:pointer;user-select:none}
+th .ar{font-size:9px;margin-left:4px}
+.panel[data-st="En attente"] th{background:#ffeccc}
+.panel[data-st="Gagné"] th{background:#dcf5e3}
+.panel[data-st="Perdu"] th{background:#fde2e2}
+@media (prefers-color-scheme:dark){
+  .panel[data-st="En attente"] th{background:#4a3818}
+  .panel[data-st="Gagné"] th{background:#173d27}
+  .panel[data-st="Perdu"] th{background:#4a1f1f}
+}
+td.late{color:#dc2626;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:top}
+td.n,th.n{text-align:center}
+td.wrap{white-space:pre-line;min-width:300px;max-width:520px;overflow-wrap:anywhere}
+td.clip{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.dlg input.todo[type=date]{background:#fff8c5;border-color:#e9d66b;color:#1f2933}
+.dlg textarea.strong{font-weight:700}
+.refrow{display:flex;gap:6px}
+.refrow select{flex:1;min-width:0}
+.dlg button.add{padding:0;width:32px;flex:none;font-weight:700;font-size:17px;line-height:1;background:var(--ac);border-color:var(--ac);color:#fff}
+.dlg button.add:hover{background:#1d4ed8;border-color:#1d4ed8}
+td.wide{min-width:320px;max-width:560px}
+td.edit{cursor:pointer}
+td.edit:hover .badge,td.edit:hover .zero{outline:1px dashed var(--ac);outline-offset:2px}
+td .full{display:none}
+tr.sel td .full{display:inline}
+tr.sel td .last{display:none}
+td .more{color:var(--mut);font-size:11px;margin-left:4px}
+tbody tr{cursor:pointer;user-select:none}
+tbody tr:nth-child(even){background:#f3f5f8}
+tbody tr:hover{background:#e8edf3}
+@media (prefers-color-scheme:dark){tbody tr:nth-child(even){background:#2b3239}tbody tr:hover{background:#333b45}}
+tr.sel{background:var(--sel)!important}
+.zero{color:var(--mut)}
+.badge{display:inline-block;padding:1px 8px;border-radius:3px;font-weight:600;background:#e8e8e8;color:#222}
+.empty{padding:16px;color:var(--mut);text-align:center;white-space:normal}
+
+/* Liste déroulante Choice (édition de Qui dans le tableau) */
+.lst{display:none;position:fixed;z-index:30;background:var(--card);border:1px solid var(--bd);border-radius:4px;max-height:220px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.25);min-width:130px}
+.lst.open{display:block}
+.lst .opt{padding:5px 8px;cursor:pointer;min-height:26px}
+.lst .opt:hover{background:var(--bg)}
+.lst .opt.cur{background:var(--sel)}
+.err{color:#dc2626;font-size:12px;padding:0 4px}
+
+/* Modale fiche consultation */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:10;padding:8px}
+.modal.open{display:flex}
+.dlg{background:var(--pb);border:1px solid var(--bd);border-radius:8px;width:min(440px,100%);max-height:100%;overflow:auto;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.dlg h3{margin:0 0 12px;font-size:15px}
+.dlg .f{margin-bottom:10px;min-width:0}
+.dlg .f label{display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+.dlg input[type=text],.dlg input[type=number],.dlg input[type=date],.dlg select,.dlg textarea{width:100%;padding:6px 8px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--tx);font:inherit}
+.dlg textarea{resize:vertical;min-height:34px;line-height:1.4}
+.dlg input:focus,.dlg select:focus,.dlg textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.dlg input:disabled,.dlg select:disabled,.dlg textarea:disabled{opacity:.6}
+.dlg hr{border:0;border-top:1px solid var(--bd);margin:12px 0}
+.dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg button{padding:6px 16px;border-radius:5px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.dlg button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.dlg button.pri:hover{background:#1d4ed8;border-color:#1d4ed8}
+.dlg button.pri.danger{background:#dc2626;border-color:#dc2626}
+.dlg button.pri.danger:hover{background:#b91c1c;border-color:#b91c1c}
+.dlg .warn{font-size:13px;line-height:1.45}
+.dlg .err{margin-top:8px;padding:0}
+.hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.hd h3{margin:0;overflow-wrap:anywhere}
+.hd .sub{font-size:12px;color:var(--mut);margin-top:3px}
+.stb{display:inline-block;padding:2px 10px;border-radius:10px;font-weight:600;font-size:12px;white-space:nowrap}
+.sec{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px 12px 2px;margin-bottom:10px}
+.sec h4{margin:0 0 8px;font-size:11px;letter-spacing:.05em;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.grid .span2{grid-column:span 2}
+.grid .span3{grid-column:1/-1}
+.hint{font-size:10px;color:#ea580c;margin-top:2px}
+.req{color:#dc2626;font-weight:700;margin-left:3px}
+.dlg .f.bad input,.dlg .f.bad select,.dlg .f.bad textarea,.dlg .f.bad .cur{border-color:#dc2626;box-shadow:0 0 0 1px #dc2626}
+.dlg .f.bad label{color:#dc2626}
+.asaprow{display:flex;gap:8px;align-items:center}
+.dlg .asaprow input[type=date],.dlg .asaprow input[type=text]{flex:1;min-width:0;width:auto}
+.dlg .asaprow input[type=text]{font-weight:600;color:#dc2626}
+.asaprow [hidden]{display:none}
+.dlg .f label.asap{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap;cursor:pointer}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.grid .span2,.grid .span3{grid-column:auto}}
+
+/* Vue carte */
+.foot .left{display:flex;align-items:center;gap:10px}
+.mapbtn{padding:4px 14px;border:1px solid var(--ac);background:var(--card);color:var(--ac);font:inherit;font-weight:600;border-radius:16px;cursor:pointer;white-space:nowrap}
+.mapbtn:hover{background:var(--ac);color:#fff}
+.prtbtn[hidden]{display:none}
+.mapdlg{width:min(1200px,100%);height:100%;display:flex;flex-direction:column;padding:12px}
+.mapdlg .hd{align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.mapdlg .hd h3{margin:0;flex:1}
+.mapdlg .grp b{font-size:12px;letter-spacing:.05em;color:var(--mut)}
+.mapdlg .mapwrap{flex:1;min-height:300px}
+.dlg .pills .pill{background:none;border:0;padding:4px 12px;border-radius:16px}
+.dlg button.mclose{border:0;background:none;font-size:18px;padding:2px 8px;color:var(--mut)}
+.mapwrap{flex:1;min-width:0;position:relative;border:2px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--card);isolation:isolate;z-index:0}
+#map{position:absolute;inset:0}
+.maplegend{position:absolute;left:8px;bottom:8px;z-index:500;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:320px}
+.maplegend .it{display:flex;align-items:center;gap:6px;line-height:20px}
+.maplegend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.maplegend summary{cursor:pointer;color:#dc2626;margin-top:2px}
+.maplegend ul{margin:4px 0 0;padding-left:16px;max-height:140px;overflow:auto}
+.maplegend a,.mpop a{color:var(--ac);cursor:pointer;text-decoration:underline}
+.pin{position:relative}
+.pin span{position:absolute;top:-6px;right:-9px;background:#1f2933;color:#fff;border-radius:9px;font:600 10px system-ui,sans-serif;padding:0 5px;line-height:15px}
+.mpop{font:12px system-ui,sans-serif;max-height:240px;overflow:auto;min-width:200px}
+.mpop .pl{color:#6b7785;margin-bottom:4px}
+.mpop .ap{color:#ea580c;font-size:11px;margin-bottom:4px}
+.mpop .it{padding:5px 0;border-top:1px solid #e5e7eb}
+.mpop .stb{font-size:10px;padding:0 6px}
+
+/* Liste Choice colorée dans la fiche */
+.cp{position:relative}
+.cp .cur{width:100%;text-align:left;min-height:32px;padding:4px 8px}
+.cp .lst2{display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--bd);border-radius:4px;max-height:180px;overflow:auto;box-shadow:0 4px 14px rgba(0,0,0,.25);margin-top:2px}
+.cp.open .lst2{display:block}
+.cp .opt{padding:5px 8px;cursor:pointer;min-height:26px}
+.cp .opt:hover{background:var(--bg)}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="grp"><b>RESPONSABLE</b>
+    <div class="pills" id="pills"><div class="slider" id="slider"></div></div></div>
+    <div class="grp"><b>STATUT</b>
+    <div class="pills" id="spills"><div class="slider" id="sslider"></div></div></div>
+    <button type="button" class="newbtn" id="newc" hidden>+ Nouvelle consultation</button>
+    <input class="search" id="q" type="search" placeholder="Rechercher…">
+  </div>
+  <div class="main">
+    <div class="panel" id="panel"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Chargement…</td></tr></tbody></table></div>
+  </div>
+  <div class="foot"><span class="left"><span id="count"></span><button type="button" class="mapbtn" id="mapc" title="Afficher les consultations sur une carte de France">🌍 Carte</button></span><span class="fbtns"><button type="button" class="delbtn" id="delc" hidden>Supprimer</button><button type="button" class="prtbtn" id="prtc">Imprimer...</button></span></div>
+  <div class="err" id="err"></div>
+  <div class="lst" id="lst"></div>
+  <div class="modal" id="modalM"><div class="dlg mapdlg" id="dlgM"><div class="hd"><h3>🌍 Carte des consultations</h3><div class="grp"><b>STATUT</b><div class="pills" id="mpills"><div class="slider" id="mslider"></div></div></div><button type="button" class="mclose" id="closeM" title="Fermer (Échap)">✕</button></div><div class="mapwrap" id="mapwrap"><div id="map"></div><div class="maplegend" id="mapleg"></div></div></div></div>
+  <div class="modal" id="modalP"><div class="dlg" id="dlgP" style="width:min(1000px,100%)"></div></div>
+  <div class="modal" id="modal2" style="z-index:20"><div class="dlg" id="dlg2" style="width:min(340px,100%)"></div></div>
+  <div class="modal" id="modal"><div class="dlg" id="dlg" style="width:min(820px,100%)"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const truthy=v=>v===true||v==='true'||v===1;
+const coll=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
+const rows=t=>{const ks=Object.keys(t);return (t.id||[]).map((_,i)=>Object.fromEntries(ks.map(k=>[k,t[k][i]])));};
+const pick=(keys,re)=>keys.find(k=>re.test(norm(k)));
+const fmtDate=ts=>new Date(ts*1000).toLocaleDateString('fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
+const isoDate=ts=>new Date(ts*1000).toISOString().slice(0,10);
+const toTs=v=>v instanceof Date?v.getTime()/1000:(typeof v==='number'?v:null);
+const empty=v=>v==null||v==='';
+function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
+// Valeur d'une Ref : id numérique, objet {rowId} ou ['R',table,id] selon le décodage
+const refId=v=>typeof v==='number'?v:(Array.isArray(v)?Number(v[2])||0:(v&&typeof v==='object'?Number(v.rowId??v.id)||0:Number(v)||0));
+
+// Colonnes affichées dans le tableau — détection tolérante par regex sur l'ID normalisé
+const COLS=[
+  {k:'arr', re:/^date(d)?arrivee?$/,   lbl:"Date d'arrivée",    date:true},
+  {k:'cli', re:/^client$/,             lbl:'Client',            cls:'clip'},
+  {k:'ret', re:/^date(de)?retour$/,    lbl:'Date de retour',    date:true},
+  {k:'ref', re:/^refprojet$/,          lbl:'Projet',            cls:'wrap'},
+  {k:'loc', re:/^localisation$/,       lbl:'Localisation'},
+  {k:'ach', re:/^achiffrerpourle$/,    lbl:'À chiffrer pour le',date:true},
+  {k:'qui', re:/^qui$/,                lbl:'Qui',               choice:true, edit:true},
+  {k:'aff', re:/^naffaire$/,           lbl:'N° Affaire'},
+  {k:'rcf', re:/^retourclientfait$/,   lbl:'Retour client fait'},
+  {k:'act', re:/^actions$/,            lbl:'Actions',           cls:'wrap wide', last:true},
+];
+// Colonnes d'état (non affichées)
+const FLAGS={att:/^attente$/, gag:/^gagnee?$/, nogo:/^nogo(le)?$/};
+// Statuts : couleur du curseur (bg) et du texte actif (fg)
+const STATUTS=[
+  {c:'En cours',   bg:'',        fg:'#fff'},
+  {c:'En attente', bg:'#FECC81', fg:'#1f2933'},
+  {c:'Gagné',      bg:'#16a34a', fg:'#fff'},
+  {c:'Perdu',      bg:'#dc2626', fg:'#fff'},
+];
+// Rubriques de la fiche (regex sur l'ID normalisé) ; les colonnes non reconnues vont dans « Autres »
+const SECTIONS=[
+  {t:'CONSULTATION', re:[/^date(d)?arrivee?$/,/^mode$/,/^client$/,/^aft$/,/^contact$/]},
+  {t:'PROJET',       re:[/^naffaire$/,/^debut$/,/^fin$/,/^refprojet$/,/^localisation$/,/^dpt$/,/^distance/]},
+  {t:'CHIFFRAGE',    re:[/^date(de)?retour$/,/^achiffrerpourle$/,/^qui$/,/^chiffrageenvoyele$/]},
+  {t:'DÉCISION',     re:[/^nogo(le)?$/,/^raisons?$/,/^retourclientfait$/,/^commandeclientle$/]},
+  {t:'SUIVI',        re:[/^actions$/]},
+];
+const WIDE={refprojet:'span3',contact:'',actions:'span3'};
+// Libellés propres à la fiche (clé = ID normalisé)
+const LABELS={dateretour:'Date de retour souhaitée (Client)',refprojet:'Projet'};
+// Champs obligatoires de la fiche (clé = ID normalisé)
+const REQUIRED=['datearrivee','mode','client','refprojet'];
+const NONE='Non attribué';
+const RESP_DEFS=[{c:NONE,bg:'#f97316',fg:'#fff',tx:'#ea580c'}];
+const state={list:[],cols:[],flags:{},meta:{},metaList:[],refs:{},cat:'TOUS',st:'En cours',q:'',sort:{k:'arr',dir:-1},sel:null,sig:'',ssig:'',edit:null,cur:null,lastClick:{id:null,t:0}};
+
+function badge(v,colors){
+  if(v==null||v==='') return '';
+  const o=(colors||{})[v]||{};
+  const st=(o.fillColor?`background:${o.fillColor};`:'')+(o.textColor?`color:${o.textColor};`:'');
+  return `<span class="badge" style="${st}">${esc(v)}</span>`;
+}
+const quiCol=()=>(state.cols.find(c=>c.k==='qui')||{}).id;
+const quiWo=()=>((state.meta[quiCol()]||{}).wo)||{};
+const stDef=c=>STATUTS.find(s=>s.c===c)||STATUTS[0];
+function stBadge(c){const s=stDef(c);return `<span class="stb" style="background:${s.bg||'var(--ac)'};color:${s.fg}">${esc(c)}</span>`;}
+
+async function loadMeta(){
+  try{
+    const tid=await grist.selectedTable.getTableId();
+    const tabs=rows(await grist.docApi.fetchTable('_grist_Tables'));
+    const ref=(tabs.find(t=>t.tableId===tid)||{}).id;
+    const cols=rows(await grist.docApi.fetchTable('_grist_Tables_column'));
+    const byRef=new Map(cols.map(c=>[c.id,c]));
+    const meta={}, list=[];
+    cols.filter(c=>c.parentId===ref&&!c.colId.startsWith('gristHelper_')&&c.colId!=='manualSort')
+      .sort((a,b)=>a.parentPos-b.parentPos).forEach(c=>{
+        let wo={};try{wo=JSON.parse(c.widgetOptions||'{}')}catch(_){}
+        const m={colId:c.colId,label:c.label||c.colId,type:c.type,wo,isFormula:c.isFormula,formula:c.formula,
+          visCol:(byRef.get(c.visibleCol)||{}).colId};
+        meta[c.colId]=m; list.push(m);
+      });
+    state.meta=meta; state.metaList=list;
+    // Tables référencées (ex. Clients) pour les listes déroulantes de la fiche
+    const refs={}; let canDel=false;
+    for(const m of list.filter(m=>m.type.startsWith('Ref:'))){
+      const t=m.type.slice(4);
+      try{const r=rows(await grist.docApi.fetchTable(t));const vc=m.visCol||'id';
+        // Colonne Droits lisible = propriétaire ou Contrôle total → suppression autorisée
+        if(r.some(x=>typeof x.Droits==='string'&&x.Droits.trim()!=='')) canDel=true;
+        refs[m.colId]=r.map(x=>({id:x.id,txt:String(x[vc]??x.id)})).sort((a,b)=>coll.compare(a.txt,b.txt));}catch(_){refs[m.colId]=[];}
+    }
+    state.refs=refs; state.canDel=canDel;
+  }catch(_){state.meta={};state.metaList=[];state.refs={};state.canDel=false;}
+}
+
+function statutOf(b){
+  const f=state.flags, has=k=>f[k]&&truthy(b[f[k]]);
+  if(has('gag')) return 'Gagné';
+  if(f.nogo&&!empty(b[f.nogo])) return 'Perdu';
+  if(has('att')) return 'En attente';
+  return 'En cours';
+}
+
+async function load(){
+  try{
+    await loadMeta();
+    const rend=await grist.fetchSelectedTable({format:'rendered',includeColumns:'normal'});
+    const raw=await grist.fetchSelectedTable({includeColumns:'normal'});
+    const keys=Object.keys(rend);
+    state.cols=COLS.map(c=>({...c,id:pick(keys,c.re)})).filter(c=>c.id);
+    state.flags=Object.fromEntries(Object.entries(FLAGS).map(([n,re])=>[n,pick(keys,re)]));
+    state.dptCol=pick(keys,/^dpt$/);
+    const rr=rows(rend), rw=rows(raw);
+    const byId=new Map(rw.map(r=>[r.id,r]));
+    state.list=rr.map(r=>{
+      const b=byId.get(r.id)||{}, o={id:r.id,v:{},s:{},raw:b,rend:r};
+      state.cols.forEach(c=>{
+        const ts=toTs(b[c.id]);
+        o.v[c.k]=(c.date&&ts!=null)?fmtDate(ts):String(r[c.id]??'');
+        o.s[c.k]=c.date?(ts!=null?ts:Infinity):o.v[c.k];
+      });
+      o.all=norm(Object.values(o.v).join(' '));
+      o.cat=o.v.qui||NONE;
+      o.st=statutOf(b);
+      o.dpt=state.dptCol?String(r[state.dptCol]??'').trim():'';
+      return o;
+    });
+    $('err').textContent='';
+    render();
+  }catch(e){
+    $('thead').innerHTML='';
+    $('tbody').innerHTML=`<tr><td class="empty">Erreur : ${esc(e.message||e)}</td></tr>`;
+  }
+}
+
+// Pastilles : reconstruites seulement si la liste change (sinon l'animation saute)
+function buildPills(box,cats,cur,sigKey,defs){
+  const sig=cats.join('|');
+  if(state[sigKey]!==sig){
+    state[sigKey]=sig;
+    $(box).querySelectorAll('.pill').forEach(p=>p.remove());
+    cats.forEach(c=>{const b=document.createElement('button');b.className='pill';b.textContent=c;b.dataset.c=c;b.dataset.box=box;
+      const d=defs&&defs.find(x=>x.c===c); if(d){b.dataset.bg=d.bg;b.dataset.fg=d.fg;if(d.tx)b.dataset.tx=d.tx;}
+      $(box).appendChild(b);});
+  }
+  $(box).querySelectorAll('.pill').forEach(p=>{const on=p.dataset.c===cur;p.classList.toggle('on',on);p.style.color=on?(p.dataset.fg||''):(p.dataset.tx||'');});
+}
+function renderPills(){
+  const set=new Set(state.list.map(o=>o.cat));
+  quiOptions().forEach(c=>set.add(c.txt));
+  const names=[...set].filter(c=>c!==NONE).sort(coll.compare);
+  if(set.has(NONE)) names.push(NONE);
+  const cats=['TOUS',...names];
+  if(!cats.includes(state.cat)) state.cat='TOUS';
+  buildPills('pills',cats,state.cat,'sig',RESP_DEFS);
+  buildPills('spills',STATUTS.map(s=>s.c),state.st,'ssig',STATUTS);
+  moveSliders();
+}
+
+function lastLine(t){const l=String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);return {last:l[l.length-1]||'',n:l.length};}
+
+function render(){
+  renderPills();
+  // Bouton de création visible seulement si la liste des utilisateurs est lisible (profils pouvant modifier)
+  $('newc').hidden=!quiOptions().length;
+  const q=norm(state.q);
+  const {k,dir}=state.sort;
+  const shown=state.list.filter(o=>o.st===state.st&&(state.cat==='TOUS'||o.cat===state.cat)&&(!q||o.all.includes(q)));
+  const sc=state.cols.find(c=>c.k===k);
+  shown.sort((a,b)=>{
+    const x=a.s[k],y=b.s[k];
+    if(sc&&sc.date){ if(x===y) return 0; if(x===Infinity) return 1; if(y===Infinity) return -1; return (x-y)*dir; }
+    if(!x&&y) return 1; if(x&&!y) return -1;
+    return coll.compare(x,y)*dir;
+  });
+  if(state.sel&&!shown.some(o=>o.id===state.sel)) state.sel=null;
+  state.shown=shown;   // lignes affichées (reprises telles quelles à l'impression)
+
+  $('thead').innerHTML='<tr>'+state.cols.map(c=>`<th data-k="${c.k}"${c.date?' class="n"':''}>${esc(c.lbl)}${c.k===k?`<span class="ar">${dir>0?'▲':'▼'}</span>`:''}</th>`).join('')+'</tr>';
+  const qc=quiWo().choiceOptions||{};
+  const today=Date.parse(todayStr()+'T00:00:00Z')/1000;
+  $('panel').dataset.st=state.st;   // couleur de l'en-tête selon le statut
+  $('tbody').innerHTML=shown.length?shown.map(o=>`<tr data-id="${o.id}"${o.id===state.sel?' class="sel"':''}>`+state.cols.map(c=>{
+      const v=o.v[c.k];
+      const late=c.k==='ret'&&state.st==='En cours'&&o.s.ret!==Infinity&&o.s.ret<today;   // date de retour dépassée
+      const cls=[c.date?'n':'',c.cls||'',c.edit?'edit':'',late?'late':''].join(' ').trim();
+      let html;
+      if(c.choice) html=badge(v,qc);
+      else if(c.last&&v){const L=lastLine(v);
+        html=L.n>1?`<span class="last">${esc(L.last)}<span class="more">(+${L.n-1})</span></span><span class="full">${esc(v)}</span>`:esc(v);}
+      else html=esc(v);
+      return `<td${cls?` class="${cls}"`:''}${c.cls==='clip'?` title="${esc(v)}"`:''}${c.edit?` data-edit="${c.k}"`:''}>${html||'<span class="zero">—</span>'}</td>`;
+    }).join('')+'</tr>').join('')
+    :`<tr><td colspan="${state.cols.length||1}" class="empty">Aucune consultation</td></tr>`;
+  const n=shown.length;
+  $('count').textContent=`${n} consultation${n>1?'s':''}`;
+  updDel();
+  if($('modalM').classList.contains('open')) renderMap();
+}
+
+function moveSlider(box,sl){
+  const on=$(box).querySelector('.pill.on'), s=$(sl);
+  if(!on){s.style.opacity=0;return;}
+  s.style.opacity=1; s.style.width=on.offsetWidth+'px'; s.style.height=on.offsetHeight+'px';
+  s.style.transform=`translate(${on.offsetLeft}px,${on.offsetTop}px)`;
+  s.style.backgroundColor=on.dataset.bg||'';
+}
+function moveSliders(){moveSlider('pills','slider');moveSlider('spills','sslider');}
+new ResizeObserver(()=>moveSliders()).observe($('pills'));
+new ResizeObserver(()=>moveSliders()).observe($('spills'));
+window.addEventListener('resize',moveSliders);
+
+// ---------- Édition rapide de Qui dans le tableau ----------
+// Qui peut être une colonne Choice ou une référence (table Utilisateurs)
+const quiIsRef=()=>((state.meta[quiCol()]||{}).type||'').startsWith('Ref:');
+function quiOptions(){
+  if(quiIsRef()) return (state.refs[quiCol()]||[]).map(r=>({v:String(r.id),txt:r.txt}));
+  return (quiWo().choices||[]).map(c=>({v:c,txt:c}));
+}
+function openList(td,id){
+  const o=state.list.find(x=>x.id===id); if(!o) return;
+  const opts=quiOptions(); if(!opts.length) return;   // liste illisible (lecture seule) : pas d'édition
+  const cols=quiWo().choiceOptions||{};
+  const raw=o.raw[quiCol()];
+  const cur=quiIsRef()?String(refId(raw)||''):String(raw||'');
+  const l=$('lst');
+  l.innerHTML=`<div class="opt${cur?'':' cur'}" data-v=""><span class="zero">— Aucun —</span></div>`+
+    opts.map(c=>`<div class="opt${c.v===cur?' cur':''}" data-v="${esc(c.v)}">${badge(c.txt,cols)}</div>`).join('');
+  state.edit=id;
+  const r=td.getBoundingClientRect();
+  l.classList.add('open');
+  const h=l.offsetHeight, below=window.innerHeight-r.bottom;
+  l.style.left=Math.min(r.left,window.innerWidth-l.offsetWidth-4)+'px';
+  l.style.top=(below<h+4&&r.top>h?r.top-h-2:r.bottom+2)+'px';
+}
+function closeList(){$('lst').classList.remove('open');state.edit=null;}
+async function setQui(id,v){
+  const col=quiCol(); const o=state.list.find(x=>x.id===id);
+  closeList();
+  if(!col||!o) return;
+  let nv;
+  if(quiIsRef()){ nv=Number(v)||0; if(refId(o.raw[col])===nv) return; }
+  else{ nv=v||null; if(String(o.raw[col]??'')===String(v)) return; }
+  try{ await grist.selectedTable.update({id,fields:{[col]:nv}}); $('err').textContent=''; }
+  catch(e){ $('err').textContent='Erreur : '+(e.message||e); }
+}
+
+// ---------- Fiche complète (double-clic) ----------
+function cpHtml(m,v,id){
+  const ch=(m.wo.choices||[]).slice(); if(v&&!ch.includes(v)) ch.push(v);
+  const cols=m.wo.choiceOptions||{};
+  return `<div class="cp" id="${id}" data-val="${esc(v??'')}"><button type="button" class="cur">${badge(v,cols)||'&nbsp;'}</button>
+    <div class="lst2"><div class="opt" data-v="">&nbsp;</div>${ch.map(c=>`<div class="opt" data-v="${esc(c)}">${badge(c,cols)}</div>`).join('')}</div></div>`;
+}
+// Id de la ligne référencée (repli sur le texte affiché si la valeur n'est pas un id)
+function refOf(m,v){const n=refId(v); if(n) return n; const r=(state.refs[m.colId]||[]).find(x=>x.txt===String(v??'')); return r?r.id:0;}
+function refOptions(m,selId){
+  return `<option value="0"></option>`+(state.refs[m.colId]||[]).map(r=>`<option value="${r.id}"${r.id===selId?' selected':''}>${esc(r.txt)}</option>`).join('');
+}
+// Ajout d'un élément dans la table référencée (ex. nouveau client)
+function openAddRef(colId,selId){
+  const m=state.meta[colId]; if(!m||!m.visCol) return;
+  const t=m.type.slice(4), what=(m.label||colId).toLowerCase();
+  $('dlg2').innerHTML=`<h3>Nouveau ${esc(what)}</h3>
+    <div class="f"><label for="nref">Nom du ${esc(what)}</label><input type="text" id="nref" autocomplete="off"></div>
+    <div class="err" id="err2"></div>
+    <div class="btns"><button type="button" id="no2">Annuler</button><button type="button" class="pri" id="yes2">Ajouter</button></div>`;
+  $('modal2').classList.add('open');
+  $('nref').focus();
+  $('no2').onclick=closeAdd;
+  state.addFn=async()=>{
+    const name=$('nref').value.trim().replace(/\s+/g,' ').toLocaleUpperCase('fr-FR');
+    if(!name){$('err2').textContent='Saisissez un nom.';return;}
+    const list=state.refs[colId]||(state.refs[colId]=[]);
+    const ex=list.find(r=>norm(r.txt)===norm(name));
+    if(ex){$('err2').textContent=`« ${ex.txt} » existe déjà dans la liste.`;return;}
+    try{
+      const res=await grist.getTable(t).create({fields:{[m.visCol]:name}});
+      const nid=res&&(res.id??(Array.isArray(res)?res[0]&&res[0].id:undefined));
+      if(!nid) throw new Error('identifiant non reçu');
+      list.push({id:nid,txt:name}); list.sort((a,b)=>coll.compare(a.txt,b.txt));
+      const sel=$(selId); if(sel) sel.innerHTML=refOptions(m,nid);
+      closeAdd();
+    }catch(e){$('err2').textContent='Erreur : '+(e.message||e);}
+  };
+  $('yes2').onclick=state.addFn;
+}
+function closeAdd(){$('modal2').classList.remove('open');state.addFn=null;}
+$('modal2').addEventListener('mousedown',e=>{if(e.target===$('modal2')) closeAdd();});
+function fieldHtml(m,o,i){
+  const v=o.raw[m.colId], id='fx'+i, dis=(m.isFormula&&m.formula)?' disabled':'';
+  const nk=norm(m.colId);
+  let inp, kind;
+  if(m.type==='Date'||m.type.startsWith('DateTime')){
+    const ts=toTs(v);
+    const isAsap=String(v??'').trim().toUpperCase()==='ASAP';
+    if(nk==='dateretour'&&(ts!=null||v==null||v===''||isAsap)){kind='asap';   // date ou « ASAP »
+      inp=`<div class="asaprow"><input type="date" id="${id}" value="${ts!=null?isoDate(ts):''}"${isAsap?' hidden':''}${dis}>`+
+        `<input type="text" id="${id}_t" value="ASAP" readonly${isAsap?'':' hidden'}>`+
+        `<label class="asap" title="Retour souhaité dès que possible"><input type="checkbox" id="${id}_a" data-asap="${id}"${isAsap?' checked':''}${dis}>ASAP</label></div>`;}
+    else if(v!=null&&v!==''&&ts==null){kind='text';inp=`<input type="text" id="${id}" value="${esc(v)}"${dis}><div class="hint">Texte libre (pas une date)</div>`;}
+    else{kind='date';const hl=(nk==='achiffrerpourle'&&o.st==='En cours')?' class="todo"':'';
+      inp=`<input type="date" id="${id}"${hl} value="${ts!=null?isoDate(ts):''}"${dis}>`;}
+  }else if(m.type==='Choice'){kind='choice';inp=cpHtml(m,v,id);}
+  else if(m.type.startsWith('Ref:')){kind='ref';
+    const canAdd=m.visCol&&!dis&&nk==='client';   // ajout réservé aux clients (pas aux utilisateurs)
+    inp=`<div class="refrow"><select id="${id}"${dis}>${refOptions(m,refOf(m,v))}</select>${canAdd?`<button type="button" class="add" data-addref="${esc(m.colId)}" data-sel="${id}" title="Ajouter à la liste">+</button>`:''}</div>`;}
+  else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${v??''}"${dis}>`;}
+  else{kind='text';
+    if(m.wo.wrap||nk==='actions'){const rowsN=nk==='actions'?8:Math.min(6,Math.max(2,String(v??'').split('\n').length));
+      inp=`<textarea id="${id}"${nk==='refprojet'?' class="strong"':''} rows="${rowsN}"${dis}>${esc(v??'')}</textarea>`;}
+    else inp=`<input type="text" id="${id}" value="${esc(v??'')}"${dis}>`;}
+  m._kind=kind; m._id=id;
+  const req=REQUIRED.includes(nk);
+  return `<div class="f ${WIDE[nk]||''}" id="f_${id}"><label for="${id}">${esc(LABELS[nk]||m.label)}${req?'<span class="req" title="Champ obligatoire">*</span>':''}</label>${inp}</div>`;
+}
+// Fiche d'une consultation existante (id) ou nouvelle consultation (id = null)
+function openCard(id){
+  let o;
+  if(id==null){
+    o={id:null,raw:{},rend:{},v:{},st:'En cours'};
+    const arr=state.metaList.find(m=>/^date(d)?arrivee?$/.test(norm(m.colId)));
+    if(arr) o.raw[arr.colId]=Date.parse(todayStr()+'T00:00:00Z')/1000;   // date du jour par défaut
+  }else{ o=state.list.find(x=>x.id===id); if(!o) return; }
+  closeList();
+  state.cur=id; state.cardObj=o;
+  const fields=state.metaList.filter(m=>m.type!=='Bool');
+  const used=new Set(); let i=0;
+  const secs=SECTIONS.map(s=>{
+    const ms=s.re.map(re=>fields.find(m=>!used.has(m.colId)&&re.test(norm(m.colId)))).filter(Boolean);
+    ms.forEach(m=>used.add(m.colId));
+    return {t:s.t,ms};
+  });
+  const rest=fields.filter(m=>!used.has(m.colId));
+  if(rest.length) secs.push({t:'AUTRES',ms:rest});
+  const isNew=id==null;
+  const title=isNew?'Nouvelle consultation':([o.rend[(state.cols.find(c=>c.k==='cli')||{}).id],o.v.aff].filter(Boolean).join(' — ')||'Consultation');
+  const sub=isNew?'Les champs marqués d\'un * sont obligatoires.':(o.v.ref?String(o.v.ref).split('\n')[0]:'');
+  $('dlg').innerHTML=`<div class="hd"><div><h3>${esc(title)}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${isNew?'':stBadge(o.st)}</div>`+
+    secs.filter(s=>s.ms.length).map(s=>`<div class="sec"><h4>${s.t}</h4><div class="grid">${s.ms.map(m=>fieldHtml(m,o,i++)).join('')}</div></div>`).join('')+
+    `<div class="err" id="cerr"></div><div class="btns"><button type="button" id="cno">Annuler</button><button type="button" class="pri" id="cyes">${isNew?'Créer':'Enregistrer'}</button></div>`;
+  state.cardFields=fields;
+  $('modal').classList.add('open');
+  $('cno').onclick=closeCard;
+  $('cyes').onclick=saveCard;
+  const first=$('dlg').querySelector('input:not([disabled]),select,textarea'); if(first) first.focus();
+}
+function closeCard(){$('modal').classList.remove('open');state.cur=null;state.cardObj=null;}
+// Champs obligatoires : renvoie les libellés manquants et les signale en rouge
+function checkRequired(){
+  const miss=[];
+  for(const m of state.cardFields){
+    if(!REQUIRED.includes(norm(m.colId))) continue;
+    const el=$(m._id); if(!el) continue;
+    let ok;
+    if(m._kind==='choice') ok=!!el.dataset.val;
+    else if(m._kind==='ref') ok=Number(el.value)>0;
+    else ok=String(el.value||'').trim()!=='';
+    const f=$('f_'+m._id); if(f) f.classList.toggle('bad',!ok);
+    if(!ok) miss.push(LABELS[norm(m.colId)]||m.label);
+  }
+  return miss;
+}
+async function saveCard(){
+  const o=state.cardObj; if(!o){closeCard();return;}
+  const isNew=o.id==null;
+  const miss=checkRequired();
+  if(miss.length){$('cerr').textContent='Champs obligatoires manquants : '+miss.join(', ')+'.';return;}
+  const fields={};
+  for(const m of state.cardFields){
+    if(m.isFormula&&m.formula) continue;
+    const el=$(m._id); if(!el) continue;
+    const old=o.raw[m.colId];
+    let nv, same;
+    if(m._kind==='asap'&&$(m._id+'_a').checked){nv='ASAP'; same=String(old??'').trim().toUpperCase()==='ASAP';}
+    else if(m._kind==='date'||m._kind==='asap'){nv=el.value?Date.parse(el.value+'T00:00:00Z')/1000:null; same=((old==null||old==='')?null:(toTs(old)??NaN))===nv;}
+    else if(m._kind==='choice'){nv=el.dataset.val||null; same=String(old??'')===String(nv??'');}
+    else if(m._kind==='ref'){nv=Number(el.value)||0; same=refOf(m,old)===nv;}
+    else if(m._kind==='num'){nv=el.value===''?null:Number(el.value); same=(old??null)===nv;}
+    else{nv=el.value; if(m.type!=='Text'&&nv==='') nv=null; same=String(old??'')===String(nv??'');}
+    if(isNew){ if(m._kind==='ref'?nv>0:(nv!=null&&nv!=='')) fields[m.colId]=nv; }
+    else if(!same) fields[m.colId]=nv;
+  }
+  if(!Object.keys(fields).length){closeCard();return;}
+  try{
+    if(isNew){
+      const res=await grist.selectedTable.create({fields});
+      const nid=res&&(res.id??(Array.isArray(res)?res[0]&&res[0].id:undefined));
+      if(nid){ state.sel=nid; state.st='En cours'; state.cat='TOUS'; state.q=''; $('q').value=''; }
+    }else await grist.selectedTable.update({id:o.id,fields});
+    closeCard();
+  }catch(e){ $('cerr').textContent='Erreur : '+(e.message||e); }
+}
+$('dlg').addEventListener('click',e=>{
+  const add=e.target.closest('[data-addref]');
+  if(add){openAddRef(add.dataset.addref,add.dataset.sel);return;}
+  const cur=e.target.closest('.cp .cur'), opt=e.target.closest('.cp .opt');
+  if(cur){const cp=cur.parentElement;$('dlg').querySelectorAll('.cp.open').forEach(x=>{if(x!==cp)x.classList.remove('open');});cp.classList.toggle('open');}
+  else if(opt){const cp=opt.closest('.cp'); cp.dataset.val=opt.dataset.v; cp.querySelector('.cur').innerHTML=opt.innerHTML; cp.classList.remove('open');}
+  else if(!e.target.closest('.cp')) $('dlg').querySelectorAll('.cp.open').forEach(x=>x.classList.remove('open'));
+});
+$('modal').addEventListener('mousedown',e=>{if(e.target===$('modal')) closeCard();});
+// Un champ obligatoire renseigné perd son contour rouge
+const clearBad=e=>{const f=e.target.closest&&e.target.closest('.f.bad'); if(f) f.classList.remove('bad');};
+$('dlg').addEventListener('input',clearBad); $('dlg').addEventListener('change',clearBad);
+// Case ASAP : remplace la date par le texte « ASAP » ; décochée, la date revient
+$('dlg').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.asap; if(!id) return;
+  $(id).hidden=e.target.checked; $(id+'_t').hidden=!e.target.checked;});
+$('dlg').addEventListener('click',e=>{if(e.target.closest('.cp .opt')) clearBad(e);});
+
+// ---------- Interactions ----------
+function selectRow(tr,id){
+  state.sel=id;
+  document.querySelectorAll('tbody tr.sel').forEach(r=>r.classList.remove('sel'));tr.classList.add('sel');
+  try{grist.setCursorPos({rowId:id});}catch(_){}
+  updDel();
+}
+// Bouton Supprimer : visible si une ligne est sélectionnée et que l'utilisateur peut supprimer
+function updDel(){$('delc').hidden=!(state.canDel&&state.sel);}
+function askDelete(){
+  const o=state.list.find(x=>x.id===state.sel); if(!o) return;
+  const cli=o.rend[(state.cols.find(c=>c.k==='cli')||{}).id]||'', ref=String(o.v.ref||'').split('\n')[0];
+  $('dlg2').innerHTML=`<h3>Supprimer la consultation ?</h3>
+    <div class="warn">${cli?`<b>${esc(cli)}</b>`:''}${cli&&ref?' — ':''}${esc(ref)}${o.v.arr?`<br><span style="color:var(--mut)">Arrivée le ${esc(o.v.arr)}</span>`:''}</div>
+    <div class="warn" style="margin-top:10px;color:#dc2626">Cette suppression est définitive.</div>
+    <div class="err" id="err2"></div>
+    <div class="btns"><button type="button" id="no2">Annuler</button><button type="button" class="pri danger" id="yes2">Supprimer</button></div>`;
+  $('modal2').classList.add('open');
+  $('no2').onclick=closeAdd; $('no2').focus();
+  state.addFn=async()=>{
+    try{ await grist.selectedTable.destroy(o.id); state.sel=null; closeAdd(); }
+    catch(e){$('err2').textContent='Erreur : '+(e.message||e);}
+  };
+  $('yes2').onclick=state.addFn;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('.modal')) return;
+  const opt=e.target.closest('#lst .opt');
+  if(opt){setQui(state.edit,opt.dataset.v);return;}
+  if(!e.target.closest('#lst')) closeList();
+  const p=e.target.closest('.pill');
+  if(p){ if(p.dataset.box==='spills') state.st=p.dataset.c; else state.cat=p.dataset.c; render(); return; }
+  const th=e.target.closest('th[data-k]');
+  if(th){const k=th.dataset.k;state.sort=state.sort.k===k?{k,dir:-state.sort.dir}:{k,dir:1};render();return;}
+  const tr=e.target.closest('tbody tr[data-id]');
+  if(tr){
+    const id=Number(tr.dataset.id), now=Date.now(), lc=state.lastClick;
+    const dbl=lc.id===id&&now-lc.t<450;
+    state.lastClick={id:dbl?null:id,t:now};
+    selectRow(tr,id);
+    if(dbl){openCard(id);return;}
+    const td=e.target.closest('td[data-edit]');
+    if(td) openList(td,id);
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else closeList(); }
+  else if(e.key==='Enter'&&$('modal2').classList.contains('open')){
+    if(e.target.tagName!=='BUTTON'){e.preventDefault(); if(state.addFn) state.addFn();}
+  }
+  else if(e.key==='Enter'&&$('modal').classList.contains('open')){
+    const t=e.target.tagName; if(t!=='TEXTAREA'&&t!=='SELECT'&&t!=='BUTTON'){e.preventDefault();saveCard();}
+  }
+});
+$('panel').addEventListener('scroll',closeList);
+$('q').addEventListener('input',e=>{state.q=e.target.value;render();});
+$('newc').addEventListener('click',()=>openCard(null));
+$('delc').addEventListener('click',askDelete);
+// ---------- Impression : aperçu du tableau dans la configuration en cours ----------
+function openPrint(){
+  const shown=state.shown||[], n=shown.length, cols=state.cols;
+  const today=Date.parse(todayStr()+'T00:00:00Z')/1000;
+  const parts=[state.st]; if(state.cat!=='TOUS') parts.push(state.cat); if(state.q) parts.push(`« ${state.q} »`);
+  const title=`Consultations ${parts.join(' – ')} au ${new Date().toLocaleDateString('fr-FR')}`;
+  const body=n?shown.map(o=>'<tr>'+cols.map(c=>{
+      const v=o.v[c.k], late=c.k==='ret'&&state.st==='En cours'&&o.s.ret!==Infinity&&o.s.ret<today;
+      const h=(c.last&&v)?esc(lastLine(v).last):esc(v);
+      const cls=[c.date?'n':'',late?'late':''].join(' ').trim();
+      return `<td${cls?` class="${cls}"`:''}>${h||'—'}</td>`;
+    }).join('')+'</tr>').join('')
+    :`<tr><td colspan="${cols.length||1}" class="empty">Aucune consultation</td></tr>`;
+  $('dlgP').innerHTML=`<div class="hd noprint"><h3>Aperçu avant impression</h3></div>
+    <div class="sheet" data-st="${esc(state.st)}"><input class="ptitle" id="ptitle" value="${esc(title)}">
+    <div class="pcount">${n} consultation${n>1?'s':''}</div>
+    <table><thead><tr>${cols.map(c=>`<th${c.date?' class="n"':''}>${esc(c.lbl)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="err noprint" id="errP"></div>
+    <div class="btns noprint"><button type="button" id="noP">Fermer</button><button type="button" class="gold" id="yesP">Imprimer</button></div>`;
+  $('modalP').classList.add('open');
+  $('noP').onclick=closePrint;
+  $('yesP').onclick=()=>{try{window.print();}catch(e){$('errP').textContent='Erreur : '+(e.message||e);}};
+  $('yesP').focus({preventScroll:true}); $('dlgP').scrollTop=0;
+}
+function closePrint(){$('modalP').classList.remove('open');}
+$('modalP').addEventListener('mousedown',e=>{if(e.target===$('modalP')) closePrint();});
+$('prtc').addEventListener('click',openPrint);
+// ---------- Vue carte : repères par Localisation + Dpt (geo.api.gouv.fr, fond OpenStreetMap) ----------
+const MAPC={ok:'#2563eb',approx:'#f97316'};
+const GEO=new Map(), DEPC=new Map();
+let MAP=null, LAYER=null, LEAFLET=null;
+const nm=s=>String(s??'').replace(/œ/gi,'oe').replace(/æ/gi,'ae').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function cleanLoc(s){
+  let t=String(s||'').replace(/\(.*?\)/g,' ').split(/[,;+]| - | et /i)[0];
+  t=t.replace(/\s*\/\s*/g,' sur ').replace(/\bSt\b\.?\s*/gi,'Saint ').replace(/\bSte\b\.?\s*/gi,'Sainte ');
+  return t.replace(/\s+/g,' ').trim();
+}
+function dptCode(d){d=String(d||'').trim().toUpperCase(); if(/^\d$/.test(d)) return '0'+d; return /^(\d{2,3}|2A|2B)$/.test(d)?d:'';}
+async function getJSON(u){const r=await fetch(u); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();}
+function depCenter(d){
+  if(!DEPC.has(d)) DEPC.set(d,getJSON('https://geo.api.gouv.fr/departements/'+d+'/communes?fields=centre').then(a=>{
+    const c=a.map(x=>x.centre&&x.centre.coordinates).filter(Boolean); if(!c.length) return null;
+    return [c.reduce((s,x)=>s+x[1],0)/c.length, c.reduce((s,x)=>s+x[0],0)/c.length];
+  }).catch(()=>null));
+  return DEPC.get(d);
+}
+// Trouvée = commune du même nom (dans le département si renseigné) ; approximative = nom proche ou centre du département
+function geocode(loc,dpt){
+  const key=nm(loc)+'|'+dpt;
+  if(!GEO.has(key)) GEO.set(key,(async()=>{
+    const c=cleanLoc(loc);
+    const find=async(n,d)=>{try{return (await getJSON('https://geo.api.gouv.fr/communes?nom='+encodeURIComponent(n)+(d?'&codeDepartement='+d:'')+'&fields=nom,centre,codeDepartement&boost=population&limit=5')).filter(x=>x.centre);}catch(_){return [];}};
+    const ll=x=>[x.centre.coordinates[1],x.centre.coordinates[0]];
+    const same=(x,n)=>nm(x.nom)===nm(n);
+    if(c){
+      const a=await find(c,dpt), ex=a.find(x=>same(x,c));
+      if(ex) return {ll:ll(ex),q:'ok'};
+      if(a[0]) return {ll:ll(a[0]),q:'approx',why:'commune au nom proche : '+a[0].nom+' ('+a[0].codeDepartement+')'};
+      if(dpt){   // Dpt saisi erroné ? même commune dans un autre département
+        const b=(await find(c,'')).find(x=>same(x,c));
+        if(b) return {ll:ll(b),q:'approx',why:b.nom+' trouvée dans le '+b.codeDepartement+' (Dpt saisi : '+dpt+')'};
+      }
+      const w=c.split(/[\s-]+/)[0];   // ex. « Lyon St-Exupéry » → Lyon
+      if(w.length>=3&&nm(w)!==nm(c)){
+        const d=(await find(w,dpt)).find(x=>same(x,w));
+        if(d) return {ll:ll(d),q:'approx',why:'commune la plus proche : '+d.nom+' ('+d.codeDepartement+')'};
+      }
+    }
+    if(dpt){const ll=await depCenter(dpt); if(ll) return {ll,q:'approx',why:'centre du département '+dpt};}
+    return null;
+  })());
+  return GEO.get(key);
+}
+async function pool(items,n,fn){const out=new Array(items.length);let i=0;
+  await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);}}));return out;}
+function loadLeaflet(){
+  if(window.L) return Promise.resolve();
+  if(!LEAFLET) LEAFLET=new Promise((res,rej)=>{
+    const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l);
+    const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload=res; s.onerror=()=>{LEAFLET=null; rej(new Error('chargement de la carte impossible'));}; document.head.appendChild(s);
+  });
+  return LEAFLET;
+}
+function pinIcon(col,n){
+  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],
+    html:'<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 1C6.4 1 1 6.3 1 12.9 1 22 13 35 13 35s12-13 12-22.1C25 6.3 19.6 1 13 1z" fill="'+col+'" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="4.5" fill="#fff"/></svg>'+(n>1?'<span>'+n+'</span>':'')});
+}
+const dotHtml=c=>'<span class="dot" style="background:'+c+'"></span>';
+async function renderMap(){
+  const tok=state.mapTok=(state.mapTok||0)+1;
+  try{ await loadLeaflet(); }catch(e){ $('mapleg').innerHTML='<span style="color:#dc2626">Erreur : '+esc(e.message||e)+'</span>'; return; }
+  if(!MAP){
+    MAP=L.map('map').setView([46.6,2.4],6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(MAP);
+    LAYER=L.layerGroup().addTo(MAP);
+    // Leaflet arrête la propagation des clics dans les bulles : écouteur posé sur chaque bulle ouverte
+    MAP.on('popupopen',ev=>{const el=ev.popup.getElement(); if(el&&!el.dataset.mts){el.dataset.mts='1'; el.addEventListener('click',openFromLink);}});
+  }
+  MAP.invalidateSize();
+  const shown=state.list.filter(o=>o.st===state.mst);
+  $('mapleg').textContent='Localisation des '+shown.length+' consultation'+(shown.length>1?'s':'')+'…';
+  const res=await pool(shown,5,o=>geocode(o.v.loc,dptCode(o.dpt)));
+  if(tok!==state.mapTok) return;   // un rendu plus récent a pris le relais
+  LAYER.clearLayers();
+  const groups=new Map(), none=[]; let ok=0, ap=0;
+  shown.forEach((o,i)=>{const g=res[i]; if(!g){none.push(o);return;}
+    if(g.q==='ok') ok++; else ap++;
+    const k=g.ll.map(x=>x.toFixed(4)).join(',')+'|'+g.q;
+    if(!groups.has(k)) groups.set(k,{ll:g.ll,q:g.q,why:g.why,items:[]});
+    groups.get(k).items.push(o);});
+  const pts=[];
+  groups.forEach(g=>{
+    const o0=g.items[0], place=[o0.v.loc,o0.dpt&&('('+o0.dpt+')')].filter(Boolean).join(' ');
+    const html='<div class="mpop">'+(g.q==='approx'?'<div class="ap">⚠ Position approximative — '+esc(g.why)+'</div>':'')+
+      '<div class="pl">'+esc(place)+'</div>'+
+      g.items.map(o=>'<div class="it"><b>'+esc(o.v.cli||'—')+'</b> '+stBadge(o.st)+'<br>'+esc(String(o.v.ref||'').split('\n')[0])+
+        (o.v.ret?'<br>Retour : '+esc(o.v.ret):'')+'<br><a data-open="'+o.id+'">Ouvrir la fiche</a></div>').join('')+'</div>';
+    L.marker(g.ll,{icon:pinIcon(MAPC[g.q],g.items.length),title:place}).bindPopup(html,{maxWidth:320}).addTo(LAYER);
+    pts.push(g.ll);
+  });
+  const sig=shown.map(o=>o.id).join(',');
+  if(sig!==state.mapSig){ state.mapSig=sig;
+    if(pts.length) MAP.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:10}); else MAP.setView([46.6,2.4],6); }
+  $('mapleg').innerHTML='<div class="it">'+dotHtml(MAPC.ok)+'Localisation trouvée ('+ok+')</div>'+
+    '<div class="it">'+dotHtml(MAPC.approx)+'Localisation approximative ('+ap+')</div>'+
+    (none.length?'<details><summary>'+none.length+' non localisée'+(none.length>1?'s':'')+'</summary><ul>'+
+      none.map(o=>'<li><a data-open="'+o.id+'">'+esc(o.v.cli||'—')+'</a> — '+esc(o.v.loc||'sans localisation')+'</li>').join('')+'</ul></details>':'');
+}
+// Fenêtre carte : statuts En cours / En attente / Gagné
+const MAP_ST=STATUTS.filter(s=>s.c!=='Perdu');
+function mapPills(){buildPills('mpills',MAP_ST.map(s=>s.c),state.mst,'msig',MAP_ST); moveSlider('mpills','mslider');}
+function openMap(){
+  closeList();
+  state.mst=MAP_ST.some(s=>s.c===state.st)?state.st:'En cours'; state.mapSig=null;
+  $('modalM').classList.add('open');
+  mapPills(); renderMap();
+}
+function closeMap(){$('modalM').classList.remove('open');}
+$('mapc').addEventListener('click',openMap);
+$('closeM').addEventListener('click',closeMap);
+$('modalM').addEventListener('mousedown',e=>{if(e.target===$('modalM')) closeMap();});
+$('mpills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.mst=p.dataset.c; mapPills(); renderMap();});
+new ResizeObserver(()=>moveSlider('mpills','mslider')).observe($('mpills'));
+// Lien « Ouvrir la fiche » (bulle de la carte, liste des non localisées)
+function openFromLink(e){const a=e.target.closest('[data-open]'); if(!a) return;
+  const id=Number(a.dataset.open); state.sel=id; try{grist.setCursorPos({rowId:id});}catch(_){} openCard(id);}
+document.addEventListener('click',openFromLink);
+
+grist.ready({requiredAccess:'full'});
+grist.onRecords(()=>load());
+</script>
+</body>
+</html>
