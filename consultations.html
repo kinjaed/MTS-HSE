@@ -48,6 +48,8 @@ body{font:13px system-ui,sans-serif;background:var(--bg);color:var(--tx);display
 .sheet td.late{color:#dc2626;font-weight:600}
 .sheet thead{display:table-header-group}
 .sheet tr{page-break-inside:avoid}
+.sheet tfoot{display:table-row-group}
+.sheet tfoot td{position:static;background:#f3f5f8;color:#111;font-size:9px}
 @media print{
   @page{size:A4 landscape;margin:10mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -77,6 +79,14 @@ th .ar{font-size:9px;margin-left:4px}
 td.late{color:#dc2626;font-weight:600}
 td{padding:5px 8px;border-bottom:1px solid var(--bd);white-space:nowrap;vertical-align:top}
 td.n,th.n{text-align:center}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+/* Ligne de total (Montant) collée en bas du tableau */
+tfoot td{position:sticky;bottom:0;z-index:1;background:var(--pb);font-weight:700;border-top:2px solid var(--bd);border-bottom:0;white-space:nowrap}
+tfoot td.tl{text-align:right;color:var(--mut)}
+.panel[data-st="En attente"] tfoot td{background:#ffeccc}
+.panel[data-st="Gagné"] tfoot td{background:#dcf5e3}
+.panel[data-st="Perdu"] tfoot td{background:#fde2e2}
+@media (prefers-color-scheme:dark){.panel[data-st="En attente"] tfoot td{background:#4a3818}.panel[data-st="Gagné"] tfoot td{background:#173d27}.panel[data-st="Perdu"] tfoot td{background:#4a1f1f}}
 td.wrap{white-space:pre-line;min-width:300px;max-width:520px;overflow-wrap:anywhere}
 td.clip{max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .dlg input.todo[type=date]{background:#fff8c5;border-color:#e9d66b;color:#1f2933}
@@ -135,9 +145,25 @@ tr.sel{background:var(--sel)!important}
 .stb{display:inline-block;padding:2px 10px;border-radius:10px;font-weight:600;font-size:12px;white-space:nowrap}
 .sec{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px 12px 2px;margin-bottom:10px}
 .sec h4{margin:0 0 8px;font-size:11px;letter-spacing:.05em;color:var(--mut)}
+/* Fiche : partie haute qui défile, boutons toujours visibles en bas */
+#dlg{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#dlg .chd{flex:none;padding:14px 16px 10px;border-bottom:1px solid var(--bd)}
+#dlg .chd .hd{margin-bottom:0}
+#dlg .cbody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 16px 6px}
+#dlg .cfoot{flex:none;border-top:1px solid var(--bd);padding:10px 16px;background:var(--pb);border-radius:0 0 8px 8px}
+#dlg .cfoot .btns{margin-top:0}
+#dlg .cfoot .err{margin:0 0 6px}
+#dlg .cfoot .err:empty{display:none}
+/* Montant en euros */
+.eurw{position:relative}
+.dlg .eurw input{padding-right:24px;text-align:right}
+.eurw span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.eurw input::-webkit-inner-spin-button,.eurw input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.eurw input{-moz-appearance:textfield}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
 .grid .span2{grid-column:span 2}
 .grid .span3{grid-column:1/-1}
+.grid .col3{grid-column:3}
 .hint{font-size:10px;color:#ea580c;margin-top:2px}
 .req{color:#dc2626;font-weight:700;margin-left:3px}
 .dlg .f.bad input,.dlg .f.bad select,.dlg .f.bad textarea,.dlg .f.bad .cur{border-color:#dc2626;box-shadow:0 0 0 1px #dc2626}
@@ -147,7 +173,7 @@ tr.sel{background:var(--sel)!important}
 .dlg .asaprow input[type=text]{font-weight:600;color:#dc2626}
 .asaprow [hidden]{display:none}
 .dlg .f label.asap{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap;cursor:pointer}
-@media (max-width:640px){.grid{grid-template-columns:1fr}.grid .span2,.grid .span3{grid-column:auto}}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.grid .span2,.grid .span3,.grid .col3{grid-column:auto}}
 
 /* Vue carte */
 .foot .left{display:flex;align-items:center;gap:10px}
@@ -159,6 +185,23 @@ tr.sel{background:var(--sel)!important}
 .mapdlg .hd h3{margin:0;flex:1}
 .mapdlg .grp b{font-size:12px;letter-spacing:.05em;color:var(--mut)}
 .mapdlg .mapwrap{flex:1;min-height:300px}
+/* Graphiques */
+.charts{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.charts{grid-template-columns:1fr}}
+.chartbox{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;display:flex;flex-direction:column;min-width:0}
+.chhd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:34px}
+.chhd h4{margin:0;font-size:13px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.chhd .grp b{font-size:11px;letter-spacing:.05em;color:var(--mut)}
+.stdot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.chart{flex:1;display:flex;align-items:center;justify-content:center;min-height:280px}
+.chart svg{width:100%;height:auto;max-height:460px}
+.chart .empty{color:var(--mut)}
+.chart .lbn{font:700 15px system-ui,sans-serif;fill:var(--tx)}
+.chart .lbv{font:13px system-ui,sans-serif;fill:var(--mut)}
+.chart .slice{transition:opacity .15s}
+.chart .slice:hover{opacity:.85}
+.chtot{text-align:center;font-size:16px;font-weight:700;padding-top:8px;border-top:1px solid var(--bd)}
+.chtot small{display:block;font-size:11px;font-weight:400;color:var(--mut);margin-top:2px}
 .dlg .pills .pill{background:none;border:0;padding:4px 12px;border-radius:16px}
 .dlg button.mclose{border:0;background:none;font-size:18px;padding:2px 8px;color:var(--mut)}
 .mapwrap{flex:1;min-width:0;position:relative;border:2px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--card);isolation:isolate;z-index:0}
@@ -196,11 +239,12 @@ tr.sel{background:var(--sel)!important}
     <input class="search" id="q" type="search" placeholder="Rechercher…">
   </div>
   <div class="main">
-    <div class="panel" id="panel"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Chargement…</td></tr></tbody></table></div>  </div>
-  <div class="foot"><span class="left"><span id="count"></span><button type="button" class="mapbtn" id="mapc" title="Afficher les consultations sur une carte de France">🌍 Carte</button></span><span class="fbtns"><button type="button" class="delbtn" id="delc" hidden>Supprimer</button><button type="button" class="prtbtn" id="prtc">Imprimer...</button></span></div>
+    <div class="panel" id="panel"><table><thead id="thead"></thead><tbody id="tbody"><tr><td class="empty">Chargement…</td></tr></tbody><tfoot id="tfoot"></tfoot></table></div>  </div>
+  <div class="foot"><span class="left"><span id="count"></span><button type="button" class="mapbtn" id="mapc" title="Afficher les consultations sur une carte de France">🌍 Carte</button><button type="button" class="mapbtn" id="grc" title="Montants par client en graphiques">📊 Graphiques</button></span><span class="fbtns"><button type="button" class="delbtn" id="delc" hidden>Supprimer</button><button type="button" class="prtbtn" id="prtc">Imprimer...</button></span></div>
   <div class="err" id="err"></div>
   <div class="lst" id="lst"></div>
   <div class="modal" id="modalM"><div class="dlg mapdlg" id="dlgM"><div class="hd"><h3>🌍 Carte des consultations</h3><div class="grp"><b>STATUT</b><div class="pills" id="mpills"><div class="slider" id="mslider"></div></div></div><button type="button" class="mclose" id="closeM" title="Fermer (Échap)">✕</button></div><div class="mapwrap" id="mapwrap"><div id="map"></div><div class="maplegend" id="mapleg"></div></div></div></div>
+  <div class="modal" id="modalG"><div class="dlg mapdlg" id="dlgG"><div class="hd"><h3>📊 Montants par client</h3><button type="button" class="mclose" id="closeG" title="Fermer (Échap)">✕</button></div><div class="charts"><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#FECC81"></span>En attente</h4></div><div class="chart" id="chA"></div><div class="chtot" id="totA"></div></div><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#16a34a"></span>Gagné</h4><div class="grp"><b>COMMANDÉ DEPUIS</b><div class="pills" id="gpills"><div class="slider" id="gslider"></div></div></div></div><div class="chart" id="chG"></div><div class="chtot" id="totG"></div></div></div></div></div>
   <div class="modal" id="modalP"><div class="dlg" id="dlgP" style="width:min(1000px,100%)"></div></div>
   <div class="modal" id="modal2" style="z-index:20"><div class="dlg" id="dlg2" style="width:min(340px,100%)"></div></div>
   <div class="modal" id="modal"><div class="dlg" id="dlg" style="width:min(820px,100%)"></div></div>
@@ -214,6 +258,7 @@ const rows=t=>{const ks=Object.keys(t);return (t.id||[]).map((_,i)=>Object.fromE
 const pick=(keys,re)=>keys.find(k=>re.test(norm(k)));
 const fmtDate=ts=>new Date(ts*1000).toLocaleDateString('fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
 const isoDate=ts=>new Date(ts*1000).toISOString().slice(0,10);
+const fmtEur=x=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(x);
 const toTs=v=>v instanceof Date?v.getTime()/1000:(typeof v==='number'?v:null);
 const empty=v=>v==null||v==='';
 function todayStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
@@ -228,6 +273,7 @@ const COLS=[
   {k:'ref', re:/^refprojet$/,          lbl:'Projet',            cls:'wrap'},
   {k:'loc', re:/^localisation$/,       lbl:'Localisation'},
   {k:'ach', re:/^achiffrerpourle$/,    lbl:'À chiffrer pour le',date:true},
+  {k:'mnt', re:/^montant$/,            lbl:'Montant',           money:true},
   {k:'qui', re:/^qui$/,                lbl:'Qui',               choice:true, edit:true},
   {k:'aff', re:/^naffaire$/,           lbl:'N° Affaire'},
   {k:'rcf', re:/^retourclientfait$/,   lbl:'Retour client fait'},
@@ -246,11 +292,11 @@ const STATUTS=[
 const SECTIONS=[
   {t:'CONSULTATION', re:[/^date(d)?arrivee?$/,/^mode$/,/^client$/,/^aft$/,/^contact$/]},
   {t:'PROJET',       re:[/^naffaire$/,/^debut$/,/^fin$/,/^refprojet$/,/^localisation$/,/^dpt$/,/^distance/]},
-  {t:'CHIFFRAGE',    re:[/^date(de)?retour$/,/^achiffrerpourle$/,/^qui$/,/^chiffrageenvoyele$/]},
+  {t:'CHIFFRAGE',    re:[/^date(de)?retour$/,/^achiffrerpourle$/,/^qui$/,/^chiffrageenvoyele$/,/^montant$/]},
   {t:'DÉCISION',     re:[/^nogo(le)?$/,/^raisons?$/,/^retourclientfait$/,/^commandeclientle$/]},
   {t:'SUIVI',        re:[/^actions$/]},
 ];
-const WIDE={refprojet:'span3',contact:'',actions:'span3'};
+const WIDE={refprojet:'span3',contact:'',actions:'span3',montant:'col3'};
 // Libellés propres à la fiche (clé = ID normalisé)
 const LABELS={dateretour:'Date de retour souhaitée (Client)',refprojet:'Projet'};
 // Champs obligatoires de la fiche (clé = ID normalisé)
@@ -316,6 +362,7 @@ async function load(){
     state.cols=COLS.map(c=>({...c,id:pick(keys,c.re)})).filter(c=>c.id);
     state.flags=Object.fromEntries(Object.entries(FLAGS).map(([n,re])=>[n,pick(keys,re)]));
     state.dptCol=pick(keys,/^dpt$/);
+    state.cmdCol=pick(keys,/^commandeclientle$/);
     const rr=rows(rend), rw=rows(raw);
     const byId=new Map(rw.map(r=>[r.id,r]));
     state.list=rr.map(r=>{
@@ -324,11 +371,13 @@ async function load(){
         const ts=toTs(b[c.id]);
         o.v[c.k]=(c.date&&ts!=null)?fmtDate(ts):String(r[c.id]??'');
         o.s[c.k]=c.date?(ts!=null?ts:Infinity):o.v[c.k];
+        if(c.money){const x=typeof b[c.id]==='number'?b[c.id]:null; o.v[c.k]=x!=null?fmtEur(x):''; o.s[c.k]=x!=null?x:Infinity; o.mnt=x;}
       });
       o.all=norm(Object.values(o.v).join(' '));
       o.cat=o.v.qui||NONE;
       o.st=statutOf(b);
       o.dpt=state.dptCol?String(r[state.dptCol]??'').trim():'';
+      o.cmd=state.cmdCol?toTs(b[state.cmdCol]):null;
       return o;
     });
     $('err').textContent='';
@@ -363,6 +412,14 @@ function renderPills(){
   moveSliders();
 }
 
+// Colonnes visibles : « À chiffrer pour le » en cours, « Montant » pour les autres statuts
+function visCols(){return state.cols.filter(c=>c.k==='ach'?state.st==='En cours':c.k==='mnt'?state.st!=='En cours':true);}
+// Ligne de total du Montant (vide si la colonne n'est pas affichée)
+function totalRow(cols,list){
+  const i=cols.findIndex(c=>c.k==='mnt'); if(i<0) return '';
+  const sum=list.reduce((s,o)=>s+(o.mnt||0),0), after=cols.length-i-1;
+  return '<tr>'+(i?'<td colspan="'+i+'" class="tl">Total</td>':'')+'<td class="num">'+esc(fmtEur(sum))+'</td>'+(after?'<td colspan="'+after+'"></td>':'')+'</tr>';
+}
 function lastLine(t){const l=String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);return {last:l[l.length-1]||'',n:l.length};}
 
 function render(){
@@ -375,21 +432,22 @@ function render(){
   const sc=state.cols.find(c=>c.k===k);
   shown.sort((a,b)=>{
     const x=a.s[k],y=b.s[k];
-    if(sc&&sc.date){ if(x===y) return 0; if(x===Infinity) return 1; if(y===Infinity) return -1; return (x-y)*dir; }
+    if(sc&&(sc.date||sc.money)){ if(x===y) return 0; if(x===Infinity) return 1; if(y===Infinity) return -1; return (x-y)*dir; }
     if(!x&&y) return 1; if(x&&!y) return -1;
     return coll.compare(x,y)*dir;
   });
   if(state.sel&&!shown.some(o=>o.id===state.sel)) state.sel=null;
   state.shown=shown;   // lignes affichées (reprises telles quelles à l'impression)
 
-  $('thead').innerHTML='<tr>'+state.cols.map(c=>`<th data-k="${c.k}"${c.date?' class="n"':''}>${esc(c.lbl)}${c.k===k?`<span class="ar">${dir>0?'▲':'▼'}</span>`:''}</th>`).join('')+'</tr>';
+  const vc=visCols();
+  $('thead').innerHTML='<tr>'+vc.map(c=>`<th data-k="${c.k}"${c.date?' class="n"':c.money?' class="num"':''}>${esc(c.lbl)}${c.k===k?`<span class="ar">${dir>0?'▲':'▼'}</span>`:''}</th>`).join('')+'</tr>';
   const qc=quiWo().choiceOptions||{};
   const today=Date.parse(todayStr()+'T00:00:00Z')/1000;
   $('panel').dataset.st=state.st;   // couleur de l'en-tête selon le statut
-  $('tbody').innerHTML=shown.length?shown.map(o=>`<tr data-id="${o.id}"${o.id===state.sel?' class="sel"':''}>`+state.cols.map(c=>{
+  $('tbody').innerHTML=shown.length?shown.map(o=>`<tr data-id="${o.id}"${o.id===state.sel?' class="sel"':''}>`+vc.map(c=>{
       const v=o.v[c.k];
       const late=c.k==='ret'&&state.st==='En cours'&&o.s.ret!==Infinity&&o.s.ret<today;   // date de retour dépassée
-      const cls=[c.date?'n':'',c.cls||'',c.edit?'edit':'',late?'late':''].join(' ').trim();
+      const cls=[c.date?'n':'',c.money?'num':'',c.cls||'',c.edit?'edit':'',late?'late':''].join(' ').trim();
       let html;
       if(c.choice) html=badge(v,qc);
       else if(c.last&&v){const L=lastLine(v);
@@ -397,11 +455,13 @@ function render(){
       else html=esc(v);
       return `<td${cls?` class="${cls}"`:''}${c.cls==='clip'?` title="${esc(v)}"`:''}${c.edit?` data-edit="${c.k}"`:''}>${html||'<span class="zero">—</span>'}</td>`;
     }).join('')+'</tr>').join('')
-    :`<tr><td colspan="${state.cols.length||1}" class="empty">Aucune consultation</td></tr>`;
+    :`<tr><td colspan="${vc.length||1}" class="empty">Aucune consultation</td></tr>`;
   const n=shown.length;
+  $('tfoot').innerHTML=totalRow(vc,shown);
   $('count').textContent=`${n} consultation${n>1?'s':''}`;
   updDel();
   if($('modalM').classList.contains('open')) renderMap();
+  if($('modalG').classList.contains('open')) renderCharts();
 }
 
 function moveSlider(box,sl){
@@ -511,7 +571,8 @@ function fieldHtml(m,o,i){
   else if(m.type.startsWith('Ref:')){kind='ref';
     const canAdd=m.visCol&&!dis&&nk==='client';   // ajout réservé aux clients (pas aux utilisateurs)
     inp=`<div class="refrow"><select id="${id}"${dis}>${refOptions(m,refOf(m,v))}</select>${canAdd?`<button type="button" class="add" data-addref="${esc(m.colId)}" data-sel="${id}" title="Ajouter à la liste">+</button>`:''}</div>`;}
-  else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${v??''}"${dis}>`;}
+  else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${v??''}"${nk==='montant'?' step="0.01"':''}${dis}>`;
+    if(nk==='montant') inp=`<div class="eurw">${inp}<span>€</span></div>`;}
   else{kind='text';
     if(m.wo.wrap||nk==='actions'){const rowsN=nk==='actions'?8:Math.min(6,Math.max(2,String(v??'').split('\n').length));
       inp=`<textarea id="${id}"${nk==='refprojet'?' class="strong"':''} rows="${rowsN}"${dis}>${esc(v??'')}</textarea>`;}
@@ -542,9 +603,9 @@ function openCard(id){
   const isNew=id==null;
   const title=isNew?'Nouvelle consultation':([o.rend[(state.cols.find(c=>c.k==='cli')||{}).id],o.v.aff].filter(Boolean).join(' — ')||'Consultation');
   const sub=isNew?'Les champs marqués d\'un * sont obligatoires.':(o.v.ref?String(o.v.ref).split('\n')[0]:'');
-  $('dlg').innerHTML=`<div class="hd"><div><h3>${esc(title)}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${isNew?'':stBadge(o.st)}</div>`+
+  $('dlg').innerHTML=`<div class="chd"><div class="hd"><div><h3>${esc(title)}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}</div>${isNew?'':stBadge(o.st)}</div></div><div class="cbody">`+
     secs.filter(s=>s.ms.length).map(s=>`<div class="sec"><h4>${s.t}</h4><div class="grid">${s.ms.map(m=>fieldHtml(m,o,i++)).join('')}</div></div>`).join('')+
-    `<div class="err" id="cerr"></div><div class="btns"><button type="button" id="cno">Annuler</button><button type="button" class="pri" id="cyes">${isNew?'Créer':'Enregistrer'}</button></div>`;
+    `</div><div class="cfoot"><div class="err" id="cerr"></div><div class="btns"><button type="button" id="cno">Annuler</button><button type="button" class="pri" id="cyes">${isNew?'Créer':'Enregistrer'}</button></div></div>`;
   state.cardFields=fields;
   $('modal').classList.add('open');
   $('cno').onclick=closeCard;
@@ -660,7 +721,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else closeList(); }
+  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else if($('modalG').classList.contains('open')) closeCharts(); else closeList(); }
   else if(e.key==='Enter'&&$('modal2').classList.contains('open')){
     if(e.target.tagName!=='BUTTON'){e.preventDefault(); if(state.addFn) state.addFn();}
   }
@@ -674,21 +735,21 @@ $('newc').addEventListener('click',()=>openCard(null));
 $('delc').addEventListener('click',askDelete);
 // ---------- Impression : aperçu du tableau dans la configuration en cours ----------
 function openPrint(){
-  const shown=state.shown||[], n=shown.length, cols=state.cols;
+  const shown=state.shown||[], n=shown.length, cols=visCols();
   const today=Date.parse(todayStr()+'T00:00:00Z')/1000;
   const parts=[state.st]; if(state.cat!=='TOUS') parts.push(state.cat); if(state.q) parts.push(`« ${state.q} »`);
   const title=`Consultations ${parts.join(' – ')} au ${new Date().toLocaleDateString('fr-FR')}`;
   const body=n?shown.map(o=>'<tr>'+cols.map(c=>{
       const v=o.v[c.k], late=c.k==='ret'&&state.st==='En cours'&&o.s.ret!==Infinity&&o.s.ret<today;
       const h=(c.last&&v)?esc(lastLine(v).last):esc(v);
-      const cls=[c.date?'n':'',late?'late':''].join(' ').trim();
+      const cls=[c.date?'n':'',c.money?'num':'',late?'late':''].join(' ').trim();
       return `<td${cls?` class="${cls}"`:''}>${h||'—'}</td>`;
     }).join('')+'</tr>').join('')
     :`<tr><td colspan="${cols.length||1}" class="empty">Aucune consultation</td></tr>`;
   $('dlgP').innerHTML=`<div class="hd noprint"><h3>Aperçu avant impression</h3></div>
     <div class="sheet" data-st="${esc(state.st)}"><input class="ptitle" id="ptitle" value="${esc(title)}">
     <div class="pcount">${n} consultation${n>1?'s':''}</div>
-    <table><thead><tr>${cols.map(c=>`<th${c.date?' class="n"':''}>${esc(c.lbl)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+    <table><thead><tr>${cols.map(c=>`<th${c.date?' class="n"':c.money?' class="num"':''}>${esc(c.lbl)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${totalRow(cols,shown)}</tfoot></table></div>
     <div class="err noprint" id="errP"></div>
     <div class="btns noprint"><button type="button" id="noP">Fermer</button><button type="button" class="gold" id="yesP">Imprimer</button></div>`;
   $('modalP').classList.add('open');
@@ -816,6 +877,77 @@ $('closeM').addEventListener('click',closeMap);
 $('modalM').addEventListener('mousedown',e=>{if(e.target===$('modalM')) closeMap();});
 $('mpills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.mst=p.dataset.c; mapPills(); renderMap();});
 new ResizeObserver(()=>moveSlider('mpills','mslider')).observe($('mpills'));
+// ---------- Graphiques : montant par client (camemberts 3D en SVG) ----------
+const PIE_COLS=['#2563eb','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
+const PERIODS=[{c:'3 mois',m:3,bg:'#16a34a',fg:'#fff'},{c:'6 mois',m:6,bg:'#16a34a',fg:'#fff'},{c:'1 an',m:12,bg:'#16a34a',fg:'#fff'}];
+const fmtEur0=x=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(x);
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function shade(hex,f){const n=parseInt(hex.slice(1),16),t=f<0?0:255,p=Math.abs(f);
+  const c=[n>>16,n>>8&255,n&255].map(v=>Math.round((t-v)*p+v));return 'rgb('+c.join(',')+')';}
+// Somme des montants par client (au-delà de 9 clients, les plus petits sont regroupés dans « Autres »)
+function byClient(list){
+  const m=new Map();
+  list.forEach(o=>{if(!(o.mnt>0)) return; const k=o.v.cli||'(sans client)'; m.set(k,(m.get(k)||0)+o.mnt);});
+  let a=[...m].map(([name,v])=>({name,v})).sort((x,y)=>y.v-x.v);
+  if(a.length>9){const rest=a.slice(8); a=a.slice(0,8); a.push({name:'Autres ('+rest.length+' clients)',v:rest.reduce((s,x)=>s+x.v,0),other:true});}
+  return a;
+}
+function pie3d(data,uid){
+  const W=680,H=400,cx=340,cy=170,rx=150,ry=86,dep=28,tot=data.reduce((s,d)=>s+d.v,0);
+  if(!tot) return '<div class="empty">Aucun montant sur cette sélection</div>';
+  const P=a=>[cx+rx*Math.cos(a),cy+ry*Math.sin(a)], f=n=>n.toFixed(1);
+  let a0=-Math.PI/2;
+  const sl=data.map((d,i)=>{const a1=a0+d.v/tot*2*Math.PI, s={...d,a0,a1,pc:Math.round(d.v/tot*100),col:d.other?'#94a3b8':PIE_COLS[i%PIE_COLS.length]}; a0=a1; return s;});
+  let defs='<filter id="sh'+uid+'" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>', walls='', tops='', labels='';
+  sl.forEach((s,i)=>{defs+='<radialGradient id="g'+uid+i+'" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="'+shade(s.col,.38)+'"/><stop offset="1" stop-color="'+s.col+'"/></radialGradient>'+
+    '<linearGradient id="w'+uid+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+shade(s.col,-.18)+'"/><stop offset="1" stop-color="'+shade(s.col,-.42)+'"/></linearGradient>';});
+  // Épaisseur visible (partie avant de l'ellipse, angles entre 0 et π)
+  sl.forEach((s,i)=>{const b0=Math.max(s.a0,0), b1=Math.min(s.a1,Math.PI); if(b1<=b0) return;
+    const p0=P(b0), p1=P(b1);
+    walls+='<path d="M'+f(p0[0])+','+f(p0[1])+' A'+rx+','+ry+' 0 0 1 '+f(p1[0])+','+f(p1[1])+' L'+f(p1[0])+','+f(p1[1]+dep)+' A'+rx+','+ry+' 0 0 0 '+f(p0[0])+','+f(p0[1]+dep)+' Z" fill="url(#w'+uid+i+')"/>';});
+  // Dessus des parts
+  sl.forEach((s,i)=>{const p0=P(s.a0), p1=P(s.a1), large=(s.a1-s.a0)>Math.PI?1:0;
+    const d=sl.length===1?'M'+(cx-rx)+','+cy+' A'+rx+','+ry+' 0 1 1 '+(cx+rx)+','+cy+' A'+rx+','+ry+' 0 1 1 '+(cx-rx)+','+cy+' Z'
+      :'M'+cx+','+cy+' L'+f(p0[0])+','+f(p0[1])+' A'+rx+','+ry+' 0 '+large+' 1 '+f(p1[0])+','+f(p1[1])+' Z';
+    tops+='<path class="slice" d="'+d+'" fill="url(#g'+uid+i+')" stroke="rgba(255,255,255,.85)" stroke-width="1.5"><title>'+esc(s.name)+' : '+esc(fmtEur(s.v))+' ('+s.pc+' %)</title></path>';});
+  // Étiquettes : nom du client + montant, à gauche / à droite, espacées pour rester lisibles
+  const L=[], R=[];
+  sl.forEach(s=>{const m=(s.a0+s.a1)/2, c=Math.cos(m), sn=Math.sin(m);
+    const it={s,ax:cx+rx*0.82*c, ay:cy+ry*0.82*sn, y:cy+(ry+30)*sn+(sn>0?dep:0)};
+    (c>=0?R:L).push(it);});
+  const place=arr=>{arr.sort((a,b)=>a.y-b.y); const gap=40, top=22, bot=H-18;
+    arr.forEach((it,i)=>{if(i&&it.y<arr[i-1].y+gap) it.y=arr[i-1].y+gap;});
+    const over=arr.length?arr[arr.length-1].y-bot:0; if(over>0) arr.forEach(it=>it.y-=over);
+    arr.forEach((it,i)=>{const mn=top+i*gap; if(it.y<mn) it.y=mn;});};
+  [[R,1],[L,-1]].forEach(([arr,dir])=>{place(arr); arr.forEach(it=>{
+    const ex=cx+dir*(rx+24), tx=cx+dir*(rx+32), anc=dir>0?'start':'end';
+    labels+='<polyline points="'+f(it.ax)+','+f(it.ay)+' '+f(ex)+','+f(it.y)+' '+f(tx-dir*4)+','+f(it.y)+'" fill="none" stroke="'+it.s.col+'" stroke-width="1.3"/>'+
+      '<circle cx="'+f(it.ax)+'" cy="'+f(it.ay)+'" r="3" fill="#fff" stroke="'+it.s.col+'" stroke-width="1.5"/>'+
+      '<text x="'+f(tx)+'" y="'+f(it.y-4)+'" text-anchor="'+anc+'" class="lbn">'+esc(trunc(it.s.name,18))+'<title>'+esc(it.s.name)+'</title></text>'+
+      '<text x="'+f(tx)+'" y="'+f(it.y+13)+'" text-anchor="'+anc+'" class="lbv">'+esc(fmtEur0(it.s.v))+' · '+it.s.pc+' %</text>';});});
+  const shadow='<ellipse cx="'+cx+'" cy="'+(cy+dep+10)+'" rx="'+(rx*0.95)+'" ry="'+(ry*0.8)+'" fill="#000" opacity=".22" filter="url(#sh'+uid+')"/>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img"><defs>'+defs+'</defs>'+shadow+walls+tops+labels+'</svg>';
+}
+function renderCharts(){
+  const sum=l=>l.reduce((s,o)=>s+(o.mnt||0),0);
+  const att=state.list.filter(o=>o.st==='En attente');
+  // Gagné : commandes passées depuis 3 mois / 6 mois / 1 an (date « Commande client le »)
+  const per=PERIODS.find(p=>p.c===state.gper)||PERIODS[1], now=new Date();
+  const from=Date.UTC(now.getFullYear(),now.getMonth()-per.m,now.getDate())/1000, to=Date.parse(todayStr()+'T23:59:59Z')/1000;
+  const gag=state.list.filter(o=>o.st==='Gagné'&&o.cmd!=null&&o.cmd>=from&&o.cmd<=to);
+  $('chA').innerHTML=pie3d(byClient(att),'a');
+  $('chG').innerHTML=pie3d(byClient(gag),'g');
+  $('totA').innerHTML='Total : '+esc(fmtEur(sum(att)))+'<small>'+att.length+' consultation'+(att.length>1?'s':'')+' en attente</small>';
+  $('totG').innerHTML='Total : '+esc(fmtEur(sum(gag)))+'<small>'+gag.length+' commande'+(gag.length>1?'s':'')+' depuis le '+esc(fmtDate(from))+'</small>';
+}
+function chartPills(){buildPills('gpills',PERIODS.map(p=>p.c),state.gper,'gsig',PERIODS); moveSlider('gpills','gslider');}
+function openCharts(){closeList(); state.gper=state.gper||'6 mois'; $('modalG').classList.add('open'); chartPills(); renderCharts();}
+function closeCharts(){$('modalG').classList.remove('open');}
+$('grc').addEventListener('click',openCharts);
+$('closeG').addEventListener('click',closeCharts);
+$('modalG').addEventListener('mousedown',e=>{if(e.target===$('modalG')) closeCharts();});
+$('gpills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.gper=p.dataset.c; chartPills(); renderCharts();});
+new ResizeObserver(()=>moveSlider('gpills','gslider')).observe($('gpills'));
 // Lien « Ouvrir la fiche » (bulle de la carte, liste des non localisées)
 function openFromLink(e){const a=e.target.closest('[data-open]'); if(!a) return;
   const id=Number(a.dataset.open); state.sel=id; try{grist.setCursorPos({rowId:id});}catch(_){} openCard(id);}
