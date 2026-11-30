@@ -203,12 +203,19 @@ tr.sel{background:var(--sel)!important}
 .chtot{text-align:center;font-size:16px;font-weight:700;padding-top:8px;border-top:1px solid var(--bd)}
 .chtot small{display:block;font-size:11px;font-weight:400;color:var(--mut);margin-top:2px}
 /* Frise 30 jours (principe du planning MTS) */
-.fzbox{flex:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px 12px;margin-bottom:12px}
+.fzbox{flex:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px 12px;margin-bottom:12px;position:relative;z-index:5}
 .fzbox .chhd{min-height:28px;margin-bottom:4px}
 .fzbox .frise{margin-bottom:0}
 .frise{flex:none;display:flex;align-items:stretch;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-bottom:12px;position:relative;font-size:11px}
 .fz-left{width:120px;flex:none;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;border-right:1px solid var(--bd)}
-.fz-right{width:76px;flex:none;display:flex;align-items:center;justify-content:center;padding:8px;border-left:1px solid var(--bd);text-align:center;color:var(--mut)}
+.fz-right{width:110px;flex:none;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;border-left:1px solid var(--bd);text-align:center;color:var(--mut)}
+.dlg .fz-next{background:#16a34a;color:#fff;border:0;border-radius:14px;padding:5px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.15;box-shadow:0 2px 6px rgba(22,163,74,.35)}
+.dlg .fz-next small{display:block;font-size:9px;font-weight:400;opacity:.9}
+.dlg .fz-next:hover{background:#15803d}
+.frise.narrow .fz-d span{display:none}
+.frise.narrow .fz-d b{font-size:11px}
+.fz-pop.fz-pop-r{left:auto;right:8px;transform-origin:top right;text-align:left;color:var(--tx)}
+.fz-pop.g .fz-pop-h,.fz-pop.g .fz-pi .dt{color:#16a34a}
 .fz-main{flex:1;min-width:0;overflow:hidden;border-radius:0 0 0 0}
 .fz-row{display:grid;grid-template-columns:repeat(30,minmax(0,1fr))}
 .fz-m{padding:4px 8px;font-weight:700;color:var(--tx);background:#f4f5f8;border-bottom:1px solid var(--bd);border-left:1px solid var(--bd);white-space:nowrap;overflow:hidden}
@@ -237,8 +244,8 @@ tr.sel{background:var(--sel)!important}
 .fz-lbl b i{font-style:normal;color:#ea580c;font-size:9px;margin-left:4px}
 .fz-lbl span{display:block;font-size:10px;color:var(--mut)}
 .fz-lbl:hover{z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.fz-late{background:#dc2626;color:#fff;border:0;border-radius:14px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,.35)}
-.fz-late:hover{background:#b91c1c}
+.dlg .fz-late{background:#dc2626;color:#fff;border:0;border-radius:14px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,.35)}
+.dlg .fz-late:hover{background:#b91c1c}
 .fz-ok{color:var(--ok);font-weight:600;text-align:center}
 .fz-pop{position:absolute;left:8px;top:100%;margin-top:4px;z-index:30;width:360px;max-height:340px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 12px 34px rgba(0,0,0,.3);padding:8px 10px;transform:scale(.15);transform-origin:top left;opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,1.35,.4,1),opacity .2s}
 .fz-pop.open{transform:scale(1);opacity:1;pointer-events:auto}
@@ -773,7 +780,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else if($('modalG').classList.contains('open')){ if($('fzpop')&&$('fzpop').classList.contains('open')) $('fzpop').classList.remove('open'); else closeCharts(); } else closeList(); }
+  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else if($('modalG').classList.contains('open')){ const op=document.querySelectorAll('#frise .fz-pop.open'); if(op.length) op.forEach(p=>p.classList.remove('open')); else closeCharts(); } else closeList(); }
   else if(e.key==='Enter'&&$('modal2').classList.contains('open')){
     if(e.target.tagName!=='BUTTON'){e.preventDefault(); if(state.addFn) state.addFn();}
   }
@@ -1042,11 +1049,17 @@ function renderFrise(){
     late.map(x=>'<div class="fz-pi" data-open="'+x.o.id+'"><span class="dt">'+fmtDate(x.ts)+'</span><b>'+esc(nm1(x))+'</b> · <span class="q">'+esc(qui1(x))+'</span><br>'+esc(pj(x))+
       '<span class="src">'+x.src+' · '+Math.round((t0-x.ts)/DAY)+' j de retard</span></div>').join('')+'</div>'
     :'<div class="fz-ok">✓ Aucun retard</div>';
-  const afterHtml=after.length?'<div class="fz-after" title="'+esc(after.map(x=>fmtDate(x.ts)+' · '+nm1(x)).join('\n'))+'">+'+after.length+'<small>après le '+fmtDate(t0+(N-1)*DAY)+'</small></div>':'';
+  // Au-delà de 30 jours : bouton vert + bulle de détail (même principe que les retards)
+  after.sort((a,b)=>a.ts-b.ts);
+  const afterHtml=after.length?'<button type="button" class="fz-next" id="fznext" title="Voir le détail">'+after.length+' à venir<small>après le '+fmtDate(t0+(N-1)*DAY)+'</small></button>'+
+    '<div class="fz-pop fz-pop-r g" id="fzpop2"><div class="fz-pop-h">'+after.length+' consultation'+(after.length>1?'s':'')+' au-delà de 30 jours</div>'+
+    after.map(x=>'<div class="fz-pi" data-open="'+x.o.id+'"><span class="dt">'+fmtDate(x.ts)+'</span><b>'+esc(nm1(x))+'</b> · <span class="q">'+esc(qui1(x))+'</span><br>'+esc(pj(x))+
+      '<span class="src">'+x.src+' · dans '+Math.round((x.ts-t0)/DAY)+' j</span></div>').join('')+'</div>':'';
   box.innerHTML='<div class="fz-left">'+lateHtml+'</div><div class="fz-main"><div class="fz-row">'+months+'</div><div class="fz-row">'+weeks+'</div><div class="fz-row">'+dayCells+'</div>'+
     '<div class="fz-area" id="fzarea"><div class="fz-row fz-bg">'+bg+'</div></div></div><div class="fz-right">'+afterHtml+'</div>';
   // Repères : point + trait vertical + étiquette (client / Qui), étiquettes réparties sur des lignes pour ne pas se chevaucher
   const area=$('fzarea'), W=area.clientWidth||600, LH=34, lanes=[];
+  box.classList.toggle('narrow',W/N<30);   // fenêtre étroite : numéros de jour seuls
   const marks=inr.map(x=>{const px=(x.i+.5)/N*W, name=nm1(x)+(x.asap?' ASAP':''), w=14+Math.max(name.length*7,qui1(x).length*6);
     const right=px+w<=W, s0=right?px:px-w, s1=right?px+w:px;
     let L=lanes.findIndex(l=>l.every(([a,b])=>s1+6<a||s0-6>b)); if(L<0){L=lanes.length; lanes.push([]);} lanes[L].push([s0,s1]);
@@ -1056,11 +1069,13 @@ function renderFrise(){
       '<b>'+esc(nm1(x))+(x.asap?'<i>ASAP</i>':'')+'</b><span>'+esc(qui1(x))+'</span></div>';});
   area.style.height=Math.max(70,20+lanes.length*LH+6)+'px';
   area.insertAdjacentHTML('beforeend',marks.join(''));
-  const lb=$('fzlate'); if(lb) lb.onclick=e=>{e.stopPropagation(); $('fzpop').classList.toggle('open');};
+  // Un clic ouvre sa bulle et ferme l'autre
+  [['fzlate','fzpop'],['fznext','fzpop2']].forEach(([b,p])=>{const btn=$(b); if(btn) btn.onclick=e=>{e.stopPropagation();
+    box.querySelectorAll('.fz-pop.open').forEach(x=>{if(x.id!==p) x.classList.remove('open');}); $(p).classList.toggle('open');};});
   state.fzW=box.clientWidth;
 }
 // La bulle des retards se ferme au clic ailleurs ; la frise se redessine si la largeur change
-$('dlgG').addEventListener('click',e=>{const p=$('fzpop'); if(p&&p.classList.contains('open')&&!e.target.closest('#fzpop')) p.classList.remove('open');});
+$('dlgG').addEventListener('click',e=>{document.querySelectorAll('#frise .fz-pop.open').forEach(p=>{if(!p.contains(e.target)) p.classList.remove('open');});});
 new ResizeObserver(()=>{if($('modalG').classList.contains('open')&&$('frise').clientWidth!==state.fzW) renderFrise();}).observe($('frise'));
 // Lien « Ouvrir la fiche » (bulle de la carte, liste des non localisées)
 function openFromLink(e){const a=e.target.closest('[data-open]'); if(!a) return;
