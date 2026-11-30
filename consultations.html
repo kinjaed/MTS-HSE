@@ -156,7 +156,7 @@ tr.sel{background:var(--sel)!important}
 #dlg .cfoot .err:empty{display:none}
 /* Montant en euros */
 .eurw{position:relative}
-.dlg .eurw input{padding-right:24px;text-align:right}
+.dlg .eurw input{padding-right:24px;text-align:right;border-width:2px;border-color:var(--mut)}
 .eurw span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
 .eurw input::-webkit-inner-spin-button,.eurw input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .eurw input{-moz-appearance:textfield}
@@ -202,6 +202,55 @@ tr.sel{background:var(--sel)!important}
 .chart .slice:hover{opacity:.85}
 .chtot{text-align:center;font-size:16px;font-weight:700;padding-top:8px;border-top:1px solid var(--bd)}
 .chtot small{display:block;font-size:11px;font-weight:400;color:var(--mut);margin-top:2px}
+/* Frise 30 jours (principe du planning MTS) */
+.fzbox{flex:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px 12px;margin-bottom:12px}
+.fzbox .chhd{min-height:28px;margin-bottom:4px}
+.fzbox .frise{margin-bottom:0}
+.frise{flex:none;display:flex;align-items:stretch;background:var(--card);border:1px solid var(--bd);border-radius:8px;margin-bottom:12px;position:relative;font-size:11px}
+.fz-left{width:120px;flex:none;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;border-right:1px solid var(--bd)}
+.fz-right{width:76px;flex:none;display:flex;align-items:center;justify-content:center;padding:8px;border-left:1px solid var(--bd);text-align:center;color:var(--mut)}
+.fz-main{flex:1;min-width:0;overflow:hidden;border-radius:0 0 0 0}
+.fz-row{display:grid;grid-template-columns:repeat(30,minmax(0,1fr))}
+.fz-m{padding:4px 8px;font-weight:700;color:var(--tx);background:#f4f5f8;border-bottom:1px solid var(--bd);border-left:1px solid var(--bd);white-space:nowrap;overflow:hidden}
+.fz-w{text-align:center;padding:3px 0;font-weight:700;color:var(--mut);background:#f8f9fb;border-bottom:1px solid var(--bd);border-left:1px solid var(--bd);overflow:hidden}
+.fz-w.cur{background:#f3e3f7;color:#a21caf}
+.fz-d{display:flex;flex-direction:column;align-items:center;padding:3px 0;border-left:1px solid var(--bd);border-bottom:2px solid #f2b705;overflow:hidden}
+.fz-d span{font-size:9px;color:var(--mut)}
+.fz-d b{font-size:13px;color:var(--tx)}
+.fz-d.we{background:#f1f2f5}
+.fz-d.we span,.fz-d.we b{color:#b0b7c3}
+.fz-d.fer{background:repeating-linear-gradient(135deg,#4b5563 0 4px,#374151 4px 8px)}
+.fz-d.fer span,.fz-d.fer b{color:#fff}
+.fz-d.today{background:#ead7f2}
+.fz-d.today span,.fz-d.today b{color:#a21caf}
+.fz-area{position:relative;min-height:70px}
+.fz-bg{position:absolute;inset:0}
+.fz-c{border-left:1px solid var(--bd)}
+.fz-c.we{background:#f6f7f9}
+.fz-c.fer{background:#eceef2}
+.fz-c.today{background:#f7eefa}
+.fz-line{position:absolute;top:0;width:2px;margin-left:-1px;opacity:.75}
+.fz-dot{position:absolute;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);z-index:2}
+.fz-lbl{position:absolute;z-index:1;background:var(--card);border:1px solid;border-left-width:3px;border-radius:4px;padding:1px 6px;line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fz-lbl.r{border-left-width:1px;border-right-width:3px;text-align:right}
+.fz-lbl b{display:block;font-size:11px;color:var(--tx)}
+.fz-lbl b i{font-style:normal;color:#ea580c;font-size:9px;margin-left:4px}
+.fz-lbl span{display:block;font-size:10px;color:var(--mut)}
+.fz-lbl:hover{z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.fz-late{background:#dc2626;color:#fff;border:0;border-radius:14px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(220,38,38,.35)}
+.fz-late:hover{background:#b91c1c}
+.fz-ok{color:var(--ok);font-weight:600;text-align:center}
+.fz-pop{position:absolute;left:8px;top:100%;margin-top:4px;z-index:30;width:360px;max-height:340px;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 12px 34px rgba(0,0,0,.3);padding:8px 10px;transform:scale(.15);transform-origin:top left;opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,1.35,.4,1),opacity .2s}
+.fz-pop.open{transform:scale(1);opacity:1;pointer-events:auto}
+.fz-pop-h{font-weight:700;color:#dc2626;margin-bottom:4px;font-size:12px}
+.fz-pi{padding:6px 4px;border-top:1px solid var(--bd);cursor:pointer;border-radius:4px;line-height:1.35}
+.fz-pi:hover{background:var(--bg)}
+.fz-pi .dt{color:#dc2626;font-weight:700;margin-right:6px}
+.fz-pi .q{color:var(--mut)}
+.fz-pi .src{display:block;font-size:10px;color:var(--mut)}
+.fz-after{font-size:16px;font-weight:700;color:var(--tx);line-height:1.1}
+.fz-after small{display:block;font-size:10px;font-weight:400;color:var(--mut)}
+@media (prefers-color-scheme:dark){.fz-m,.fz-w{background:#2b3239}.fz-d.we,.fz-c.we{background:#22272e}.fz-c.fer{background:#2b3239}.fz-w.cur,.fz-d.today{background:#3b2342}.fz-c.today{background:#2e2233}}
 .dlg .pills .pill{background:none;border:0;padding:4px 12px;border-radius:16px}
 .dlg button.mclose{border:0;background:none;font-size:18px;padding:2px 8px;color:var(--mut)}
 .mapwrap{flex:1;min-width:0;position:relative;border:2px solid var(--bd);border-radius:6px;overflow:hidden;background:var(--card);isolation:isolate;z-index:0}
@@ -244,7 +293,7 @@ tr.sel{background:var(--sel)!important}
   <div class="err" id="err"></div>
   <div class="lst" id="lst"></div>
   <div class="modal" id="modalM"><div class="dlg mapdlg" id="dlgM"><div class="hd"><h3>🌍 Carte des consultations</h3><div class="grp"><b>STATUT</b><div class="pills" id="mpills"><div class="slider" id="mslider"></div></div></div><button type="button" class="mclose" id="closeM" title="Fermer (Échap)">✕</button></div><div class="mapwrap" id="mapwrap"><div id="map"></div><div class="maplegend" id="mapleg"></div></div></div></div>
-  <div class="modal" id="modalG"><div class="dlg mapdlg" id="dlgG"><div class="hd"><h3>📊 Montants par client</h3><button type="button" class="mclose" id="closeG" title="Fermer (Échap)">✕</button></div><div class="charts"><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#FECC81"></span>En attente</h4></div><div class="chart" id="chA"></div><div class="chtot" id="totA"></div></div><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#16a34a"></span>Gagné</h4><div class="grp"><b>COMMANDÉ DEPUIS</b><div class="pills" id="gpills"><div class="slider" id="gslider"></div></div></div></div><div class="chart" id="chG"></div><div class="chtot" id="totG"></div></div></div></div></div>
+  <div class="modal" id="modalG"><div class="dlg mapdlg" id="dlgG"><div class="hd"><h3>📊 Graphiques</h3><button type="button" class="mclose" id="closeG" title="Fermer (Échap)">✕</button></div><div class="fzbox"><div class="chhd"><h4><span class="stdot" style="background:#2563eb"></span>En cours</h4></div><div class="frise" id="frise"></div></div><div class="charts"><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#FECC81"></span>En attente</h4></div><div class="chart" id="chA"></div><div class="chtot" id="totA"></div></div><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#16a34a"></span>Gagné</h4><div class="grp"><b>COMMANDÉ DEPUIS</b><div class="pills" id="gpills"><div class="slider" id="gslider"></div></div></div></div><div class="chart" id="chG"></div><div class="chtot" id="totG"></div></div></div></div></div>
   <div class="modal" id="modalP"><div class="dlg" id="dlgP" style="width:min(1000px,100%)"></div></div>
   <div class="modal" id="modal2" style="z-index:20"><div class="dlg" id="dlg2" style="width:min(340px,100%)"></div></div>
   <div class="modal" id="modal"><div class="dlg" id="dlg" style="width:min(820px,100%)"></div></div>
@@ -371,7 +420,7 @@ async function load(){
         const ts=toTs(b[c.id]);
         o.v[c.k]=(c.date&&ts!=null)?fmtDate(ts):String(r[c.id]??'');
         o.s[c.k]=c.date?(ts!=null?ts:Infinity):o.v[c.k];
-        if(c.money){const x=typeof b[c.id]==='number'?b[c.id]:null; o.v[c.k]=x!=null?fmtEur(x):''; o.s[c.k]=x!=null?x:Infinity; o.mnt=x;}
+        if(c.money){const x=typeof b[c.id]==='number'?b[c.id]:null; o.v[c.k]=x?fmtEur(x):''; o.s[c.k]=x?x:Infinity; o.mnt=x;}   // 0 (valeur par défaut Grist) = non renseigné
       });
       o.all=norm(Object.values(o.v).join(' '));
       o.cat=o.v.qui||NONE;
@@ -571,7 +620,7 @@ function fieldHtml(m,o,i){
   else if(m.type.startsWith('Ref:')){kind='ref';
     const canAdd=m.visCol&&!dis&&nk==='client';   // ajout réservé aux clients (pas aux utilisateurs)
     inp=`<div class="refrow"><select id="${id}"${dis}>${refOptions(m,refOf(m,v))}</select>${canAdd?`<button type="button" class="add" data-addref="${esc(m.colId)}" data-sel="${id}" title="Ajouter à la liste">+</button>`:''}</div>`;}
-  else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${v??''}"${nk==='montant'?' step="0.01"':''}${dis}>`;
+  else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${nk==='montant'&&!v?'':(v??'')}"${nk==='montant'?' step="0.01" data-selall="1"':''}${dis}>`;
     if(nk==='montant') inp=`<div class="eurw">${inp}<span>€</span></div>`;}
   else{kind='text';
     if(m.wo.wrap||nk==='actions'){const rowsN=nk==='actions'?8:Math.min(6,Math.max(2,String(v??'').split('\n').length));
@@ -669,6 +718,9 @@ $('dlg').addEventListener('click',e=>{
 $('modal').addEventListener('mousedown',e=>{if(e.target===$('modal')) closeCard();});
 // Un champ obligatoire renseigné perd son contour rouge
 const clearBad=e=>{const f=e.target.closest&&e.target.closest('.f.bad'); if(f) f.classList.remove('bad');};
+// Montant : tout le contenu est sélectionné à l'entrée dans le champ (la saisie remplace l'ancienne valeur)
+$('dlg').addEventListener('focusin',e=>{const t=e.target; if(t.dataset&&t.dataset.selall){t.select(); t.dataset.justsel='1';}});
+$('dlg').addEventListener('mouseup',e=>{const t=e.target; if(t.dataset&&t.dataset.justsel){delete t.dataset.justsel; e.preventDefault();}});
 $('dlg').addEventListener('input',clearBad); $('dlg').addEventListener('change',clearBad);
 // Case ASAP : remplace la date par le texte « ASAP » ; décochée, la date revient
 $('dlg').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.asap; if(!id) return;
@@ -721,7 +773,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else if($('modalG').classList.contains('open')) closeCharts(); else closeList(); }
+  if(e.key==='Escape'){ if($('modal2').classList.contains('open')) closeAdd(); else if($('modalP').classList.contains('open')) closePrint(); else if($('modal').classList.contains('open')) closeCard(); else if($('modalM').classList.contains('open')) closeMap(); else if($('modalG').classList.contains('open')){ if($('fzpop')&&$('fzpop').classList.contains('open')) $('fzpop').classList.remove('open'); else closeCharts(); } else closeList(); }
   else if(e.key==='Enter'&&$('modal2').classList.contains('open')){
     if(e.target.tagName!=='BUTTON'){e.preventDefault(); if(state.addFn) state.addFn();}
   }
@@ -929,6 +981,7 @@ function pie3d(data,uid){
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img"><defs>'+defs+'</defs>'+shadow+walls+tops+labels+'</svg>';
 }
 function renderCharts(){
+  renderFrise();
   const sum=l=>l.reduce((s,o)=>s+(o.mnt||0),0);
   const att=state.list.filter(o=>o.st==='En attente');
   // Gagné : commandes passées depuis 3 mois / 6 mois / 1 an (date « Commande client le »)
@@ -948,6 +1001,67 @@ $('closeG').addEventListener('click',closeCharts);
 $('modalG').addEventListener('mousedown',e=>{if(e.target===$('modalG')) closeCharts();});
 $('gpills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.gper=p.dataset.c; chartPills(); renderCharts();});
 new ResizeObserver(()=>moveSlider('gpills','gslider')).observe($('gpills'));
+// ---------- Frise 30 jours : consultations En cours (À chiffrer pour le, sinon Date de retour souhaitée) ----------
+const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const JOURS=['DIM','LUN','MAR','MER','JEU','VEN','SAM'];
+function isoWeek(d){const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())), day=t.getUTCDay()||7;
+  t.setUTCDate(t.getUTCDate()+4-day); const y0=Date.UTC(t.getUTCFullYear(),0,1); return Math.ceil(((t-y0)/864e5+1)/7);}
+// Jours fériés français (dont Pâques, Ascension, Pentecôte)
+function feries(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;
+  const P=Date.UTC(y,Math.floor(x/31)-1,x%31+1), add=n=>new Date(P+n*864e5).toISOString().slice(0,10), fx=(mm,dd)=>y+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+  return [fx(1,1),add(1),fx(5,1),fx(5,8),add(39),add(50),fx(7,14),fx(8,15),fx(11,1),fx(11,11),fx(12,25)];}
+function friseItems(){
+  const ret=state.cols.find(c=>c.k==='ret')||{}, has=v=>v!=null&&v!==Infinity;
+  return state.list.filter(o=>o.st==='En cours').map(o=>{
+    const ach=has(o.s.ach), ts=ach?o.s.ach:(has(o.s.ret)?o.s.ret:null);
+    const asap=ts==null&&String((ret.id&&o.raw[ret.id])||'').trim().toUpperCase()==='ASAP';
+    return {o,ts,asap,src:ach?'À chiffrer pour le':'Retour souhaité'};
+  }).filter(x=>x.ts!=null||x.asap);
+}
+function renderFrise(){
+  const box=$('frise'); if(!box) return;
+  const N=30, DAY=86400, t0=Date.parse(todayStr()+'T00:00:00Z')/1000, f1=n=>n.toFixed(1);
+  const days=Array.from({length:N},(_,i)=>{const d=new Date((t0+i*DAY)*1000), wd=d.getUTCDay();
+    return {d,iso:d.toISOString().slice(0,10),wd,m:d.getUTCMonth(),y:d.getUTCFullYear(),w:isoWeek(d),mon:new Date((t0+(i-(wd+6)%7)*DAY)*1000).toISOString().slice(0,10)};});
+  const fer=new Set([...feries(days[0].y),...feries(days[N-1].y)]);
+  const seg=key=>{const out=[]; days.forEach((d,i)=>{const k=key(d); if(out.length&&out[out.length-1].k===k) out[out.length-1].n++; else out.push({k,s:i,n:1,d});}); return out;};
+  const span=s=>'grid-column:'+(s.s+1)+' / span '+s.n;
+  const months=seg(d=>d.y+'-'+d.m).map(s=>'<div class="fz-m" style="'+span(s)+'">'+MOIS[s.d.m]+' '+s.d.y+'</div>').join('');
+  const weeks=seg(d=>d.mon).map(s=>'<div class="fz-w'+(s.d.mon===days[0].mon?' cur':'')+'" style="'+span(s)+'">S'+s.d.w+'</div>').join('');
+  const cls=(d,i)=>[i===0?'today':'',(d.wd===0||d.wd===6)?'we':'',fer.has(d.iso)?'fer':''].join(' ').trim();
+  const dayCells=days.map((d,i)=>'<div class="fz-d '+cls(d,i)+'"><span>'+JOURS[d.wd]+'</span><b>'+d.d.getUTCDate()+'</b></div>').join('');
+  const bg=days.map((d,i)=>'<div class="fz-c '+cls(d,i)+'"></div>').join('');
+  const items=friseItems();
+  const late=items.filter(x=>!x.asap&&x.ts<t0).sort((a,b)=>a.ts-b.ts), after=items.filter(x=>!x.asap&&x.ts>=t0+N*DAY);
+  const inr=items.filter(x=>x.asap||(x.ts>=t0&&x.ts<t0+N*DAY)).map(x=>({...x,i:x.asap?0:Math.round((x.ts-t0)/DAY)}))
+    .sort((a,b)=>a.i-b.i||(a.asap?1:0)-(b.asap?1:0));   // ASAP sous les consultations du jour
+  const nm1=x=>(x.o.v.cli||'—').toUpperCase(), qui1=x=>x.o.v.qui||'Non attribué', pj=x=>String(x.o.v.ref||'').split('\n')[0];
+  const lateHtml=late.length?'<button type="button" class="fz-late" id="fzlate" title="Voir le détail">⚠ '+late.length+' en retard</button>'+
+    '<div class="fz-pop" id="fzpop"><div class="fz-pop-h">'+late.length+' consultation'+(late.length>1?'s':'')+' en retard</div>'+
+    late.map(x=>'<div class="fz-pi" data-open="'+x.o.id+'"><span class="dt">'+fmtDate(x.ts)+'</span><b>'+esc(nm1(x))+'</b> · <span class="q">'+esc(qui1(x))+'</span><br>'+esc(pj(x))+
+      '<span class="src">'+x.src+' · '+Math.round((t0-x.ts)/DAY)+' j de retard</span></div>').join('')+'</div>'
+    :'<div class="fz-ok">✓ Aucun retard</div>';
+  const afterHtml=after.length?'<div class="fz-after" title="'+esc(after.map(x=>fmtDate(x.ts)+' · '+nm1(x)).join('\n'))+'">+'+after.length+'<small>après le '+fmtDate(t0+(N-1)*DAY)+'</small></div>':'';
+  box.innerHTML='<div class="fz-left">'+lateHtml+'</div><div class="fz-main"><div class="fz-row">'+months+'</div><div class="fz-row">'+weeks+'</div><div class="fz-row">'+dayCells+'</div>'+
+    '<div class="fz-area" id="fzarea"><div class="fz-row fz-bg">'+bg+'</div></div></div><div class="fz-right">'+afterHtml+'</div>';
+  // Repères : point + trait vertical + étiquette (client / Qui), étiquettes réparties sur des lignes pour ne pas se chevaucher
+  const area=$('fzarea'), W=area.clientWidth||600, LH=34, lanes=[];
+  const marks=inr.map(x=>{const px=(x.i+.5)/N*W, name=nm1(x)+(x.asap?' ASAP':''), w=14+Math.max(name.length*7,qui1(x).length*6);
+    const right=px+w<=W, s0=right?px:px-w, s1=right?px+w:px;
+    let L=lanes.findIndex(l=>l.every(([a,b])=>s1+6<a||s0-6>b)); if(L<0){L=lanes.length; lanes.push([]);} lanes[L].push([s0,s1]);
+    const top=16+L*LH, col=x.asap?'#f97316':'#2563eb';
+    return '<div class="fz-line" style="left:'+f1(px)+'px;height:'+(top+8)+'px;background:'+col+'"></div><div class="fz-dot" style="left:'+f1(px)+'px;background:'+col+'"></div>'+
+      '<div class="fz-lbl'+(right?'':' r')+'" data-open="'+x.o.id+'" style="'+(right?'left:'+f1(px+4):'right:'+f1(W-px+4))+'px;top:'+top+'px;border-color:'+col+'" title="'+esc(fmtDate(x.ts||t0)+' · '+(x.asap?'ASAP':x.src)+' · '+pj(x))+'">'+
+      '<b>'+esc(nm1(x))+(x.asap?'<i>ASAP</i>':'')+'</b><span>'+esc(qui1(x))+'</span></div>';});
+  area.style.height=Math.max(70,20+lanes.length*LH+6)+'px';
+  area.insertAdjacentHTML('beforeend',marks.join(''));
+  const lb=$('fzlate'); if(lb) lb.onclick=e=>{e.stopPropagation(); $('fzpop').classList.toggle('open');};
+  state.fzW=box.clientWidth;
+}
+// La bulle des retards se ferme au clic ailleurs ; la frise se redessine si la largeur change
+$('dlgG').addEventListener('click',e=>{const p=$('fzpop'); if(p&&p.classList.contains('open')&&!e.target.closest('#fzpop')) p.classList.remove('open');});
+new ResizeObserver(()=>{if($('modalG').classList.contains('open')&&$('frise').clientWidth!==state.fzW) renderFrise();}).observe($('frise'));
 // Lien « Ouvrir la fiche » (bulle de la carte, liste des non localisées)
 function openFromLink(e){const a=e.target.closest('[data-open]'); if(!a) return;
   const id=Number(a.dataset.open); state.sel=id; try{grist.setCursorPos({rowId:id});}catch(_){} openCard(id);}
