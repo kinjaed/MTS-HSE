@@ -689,6 +689,7 @@ function openCard(id){
   $('modal').classList.add('open');
   $('cno').onclick=closeCard;
   $('cyes').onclick=saveCard;
+  showRouteHint();
   const first=$('dlg').querySelector('input:not([disabled]),select,textarea'); if(first) first.focus();
 }
 function closeCard(){$('modal').classList.remove('open');state.cur=null;state.cardObj=null;}
@@ -753,6 +754,18 @@ $('dlg').addEventListener('focusin',e=>{const t=e.target; if(t.dataset&&t.datase
 $('dlg').addEventListener('mouseup',e=>{const t=e.target; if(t.dataset&&t.dataset.justsel){delete t.dataset.justsel; e.preventDefault();}});
 // ---------- Adresse : suggestions (Géoplateforme IGN / BAN), Dpt et distance par la route depuis MTS ----------
 const MTS_ORIG=[4.959099,45.732415];   // 19 rue des Frères Lumière, 69680 Chassieu (lon, lat)
+const ROUTE_CACHE=new Map();   // trajets déjà calculés (clé = localisation saisie)
+// À l'ouverture d'une fiche : réaffiche « Par la route depuis MTS… » sous la distance (sans modifier la valeur saisie)
+async function showRouteHint(){
+  const loc=cardInput(/^localisation$/), dist=cardInput(/^distance/), dpt=cardInput(/^dpt$/);
+  if(!loc||!dist) return; const h=$(dist.id+'_h'), lv=loc.value.trim(); if(!h||!lv) return;
+  const q=/\b\d{5}\b/.test(lv)?lv:(cleanLoc(lv)+' '+(dpt?dpt.value.trim():'')).trim();
+  h.classList.add('okh'); h.textContent='Calcul du trajet depuis MTS Chassieu…';
+  try{let r=ROUTE_CACHE.get(q);
+    if(!r){const fs=await adrSearch(q,1); if(!fs.length) throw new Error('adresse introuvable'); r=await routeKm(fs[0].geometry.coordinates); ROUTE_CACHE.set(q,r);}
+    if(h.isConnected) h.textContent='Par la route depuis MTS Chassieu : '+Math.round(r.km)+' km · '+fmtDur(r.min);}
+  catch(_){if(h.isConnected) h.textContent='';}
+}
 const ADR_TYPES={housenumber:'Adresse',street:'Voie',locality:'Lieu-dit',municipality:'Commune'};
 // Valeur enregistrée : « 19 Rue des Frères Lumière, 69680 Chassieu » ou « 69680 Chassieu » pour une commune
 function adrValue(p){const cp=((p.postcode||'')+' '+(p.city||'')).trim(); return p.type==='municipality'?cp:(p.name?p.name+', '+cp:p.label);}
@@ -770,7 +783,8 @@ async function applyAdr(f){
   if(!dist||dist.disabled) return;
   const h=$(dist.id+'_h'); if(h){h.classList.add('okh'); h.textContent='Calcul de la distance…';}
   try{const r=await routeKm(f.geometry.coordinates); dist.value=Math.round(r.km);
-    if(h) h.textContent='Par la route depuis MTS Chassieu : '+Math.round(r.km)+' km · '+fmtDur(r.min);}
+    if(h) h.textContent='Par la route depuis MTS Chassieu : '+Math.round(r.km)+' km · '+fmtDur(r.min);
+    const lc=cardInput(/^localisation$/); if(lc&&lc.value.trim()) ROUTE_CACHE.set(lc.value.trim(),r);}
   catch(e){if(h){h.classList.remove('okh'); h.textContent='Distance non calculée ('+(e.message||e)+')';}}
 }
 let adrT=null;
