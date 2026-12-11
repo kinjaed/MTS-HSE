@@ -200,6 +200,7 @@ tr.sel{background:var(--sel)!important}
 .mapdlg .hd{align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .mapdlg .hd h3{margin:0;flex:1}
 .mapdlg .grp b{font-size:12px;letter-spacing:.05em;color:var(--mut)}
+.grp[hidden]{display:none}
 .mapdlg .mapwrap{flex:1;min-height:300px}
 /* Graphiques */
 .charts{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -315,7 +316,7 @@ tr.sel{background:var(--sel)!important}
   <div class="foot"><span class="left"><span id="count"></span><button type="button" class="mapbtn" id="mapc" title="Afficher les consultations sur une carte de France">🌍 Carte</button><button type="button" class="mapbtn" id="grc" title="Montants par client en graphiques">📊 Graphiques</button></span><span class="fbtns"><button type="button" class="delbtn" id="delc" hidden>Supprimer</button><button type="button" class="prtbtn" id="prtc">Imprimer...</button></span></div>
   <div class="err" id="err"></div>
   <div class="lst" id="lst"></div>
-  <div class="modal" id="modalM"><div class="dlg mapdlg" id="dlgM"><div class="hd"><h3>🌍 Carte des consultations</h3><div class="grp"><b>STATUT</b><div class="pills" id="mpills"><div class="slider" id="mslider"></div></div></div><button type="button" class="mclose" id="closeM" title="Fermer (Échap)">✕</button></div><div class="mapwrap" id="mapwrap"><div id="map"></div><div class="maplegend" id="mapleg"></div></div></div></div>
+  <div class="modal" id="modalM"><div class="dlg mapdlg" id="dlgM"><div class="hd"><h3>🌍 Carte des consultations</h3><div class="grp" id="mpergrp" hidden><b>GAGNÉ DEPUIS</b><div class="pills" id="mppills"><div class="slider" id="mpslider"></div></div></div><div class="grp"><b>STATUT</b><div class="pills" id="mpills"><div class="slider" id="mslider"></div></div></div><button type="button" class="mclose" id="closeM" title="Fermer (Échap)">✕</button></div><div class="mapwrap" id="mapwrap"><div id="map"></div><div class="maplegend" id="mapleg"></div></div></div></div>
   <div class="modal" id="modalG"><div class="dlg mapdlg" id="dlgG"><div class="hd"><h3>📊 Graphiques</h3><button type="button" class="mclose" id="closeG" title="Fermer (Échap)">✕</button></div><div class="fzbox"><div class="chhd"><h4><span class="stdot" style="background:#2563eb"></span>En cours</h4></div><div class="frise" id="frise"></div></div><div class="charts"><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#FECC81"></span>En attente</h4></div><div class="chart" id="chA"></div><div class="chtot" id="totA"></div></div><div class="chartbox"><div class="chhd"><h4><span class="stdot" style="background:#16a34a"></span>Gagné</h4><div class="grp"><b>COMMANDÉ DEPUIS</b><div class="pills" id="gpills"><div class="slider" id="gslider"></div></div></div></div><div class="chart" id="chG"></div><div class="chtot" id="totG"></div></div></div></div></div>
   <div class="modal" id="modalP"><div class="dlg" id="dlgP" style="width:min(1000px,100%)"></div></div>
   <div class="modal" id="modal2" style="z-index:20"><div class="dlg" id="dlg2" style="width:min(340px,100%)"></div></div>
@@ -473,8 +474,9 @@ function buildPills(box,cats,cur,sigKey,defs){
   $(box).querySelectorAll('.pill').forEach(p=>{const on=p.dataset.c===cur;p.classList.toggle('on',on);p.style.color=on?(p.dataset.fg||''):(p.dataset.tx||'');});
 }
 function renderPills(){
-  const set=new Set(state.list.map(o=>o.cat));
-  quiOptions().forEach(c=>set.add(c.txt));
+  // Seulement les responsables qui ont des consultations dans le statut affiché (+ celui sélectionné, pour ne pas perdre le filtre)
+  const set=new Set(state.list.filter(o=>o.st===state.st).map(o=>o.cat));
+  if(state.cat!=='TOUS') set.add(state.cat);
   const names=[...set].filter(c=>c!==NONE).sort(coll.compare);
   if(set.has(NONE)) names.push(NONE);
   const cats=['TOUS',...names];
@@ -954,9 +956,9 @@ function loadLeaflet(){
   return LEAFLET;
 }
 // Repère à la couleur du statut affiché ; position approximative = contour en pointillés + « ? »
-function pinIcon(col,n,approx,fg){
+function pinIcon(col,n,approx,fg,dx){   // dx : décalage en pixels si plusieurs statuts au même endroit
   const st=shade(col,-.35);
-  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13,35],popupAnchor:[0,-30],
+  return L.divIcon({className:'pin',iconSize:[26,36],iconAnchor:[13-(dx||0),35],popupAnchor:[0,-30],
     html:'<svg width="26" height="36" viewBox="0 0 26 36"><path d="M13 1C6.4 1 1 6.3 1 12.9 1 22 13 35 13 35s12-13 12-22.1C25 6.3 19.6 1 13 1z" fill="'+col+'" stroke="'+st+'" stroke-width="1.6"'+(approx?' stroke-dasharray="3 2"':'')+'/>'+
       (approx?'<text x="13" y="17.5" text-anchor="middle" font-size="12" font-weight="700" font-family="system-ui,sans-serif" fill="'+fg+'">?</text>':'<circle cx="13" cy="13" r="4.5" fill="#fff"/>')+'</svg>'+(n>1?'<span>'+n+'</span>':'')});
 }
@@ -972,18 +974,25 @@ async function renderMap(){
     MAP.on('popupopen',ev=>{const el=ev.popup.getElement(); if(el&&!el.dataset.mts){el.dataset.mts='1'; el.addEventListener('click',openFromLink);}});
   }
   MAP.invalidateSize();
-  const shown=state.list.filter(o=>o.st===state.mst);
+  // Statuts affichés (TOUS = En cours + En attente + Gagné) ; Gagné limité aux commandes de la période choisie
+  const all=state.mst==='TOUS', okSt=all?MAP_ST.map(s=>s.c):[state.mst];
+  const per=PERIODS.find(p=>p.c===state.mper)||PERIODS[1], now=new Date();
+  const from=Date.UTC(now.getFullYear(),now.getMonth()-per.m,now.getDate())/1000, to=Date.parse(todayStr()+'T23:59:59Z')/1000;
+  const shown=state.list.filter(o=>okSt.includes(o.st)&&(o.st!=='Gagné'||(o.cmd!=null&&o.cmd>=from&&o.cmd<=to)));
   $('mapleg').textContent='Localisation des '+shown.length+' consultation'+(shown.length>1?'s':'')+'…';
   const res=await pool(shown,5,o=>geocode(o.v.loc,dptCode(o.dpt)));
   if(tok!==state.mapTok) return;   // un rendu plus récent a pris le relais
   LAYER.clearLayers();
-  const sd=stDef(state.mst), scol=sd.bg||'#2563eb', sfg=sd.bg?sd.fg:'#fff';   // couleur du statut affiché
-  const groups=new Map(), none=[]; let ok=0, ap=0;
+  const colOf=st=>{const d=stDef(st); return {c:d.bg||'#2563eb',f:d.bg?d.fg:'#fff'};}, scol=colOf(all?'En cours':state.mst).c;   // couleur du statut
+  const groups=new Map(), none=[], cnt={}; let ok=0, ap=0;
   shown.forEach((o,i)=>{const g=res[i]; if(!g){none.push(o);return;}
-    if(g.q==='ok') ok++; else ap++;
-    const k=g.ll.map(x=>x.toFixed(4)).join(',')+'|'+g.q;
-    if(!groups.has(k)) groups.set(k,{ll:g.ll,q:g.q,why:g.why,items:[]});
+    if(g.q==='ok') ok++; else ap++; cnt[o.st]=(cnt[o.st]||0)+1;
+    const loc=g.ll.map(x=>x.toFixed(4)).join(','), k=loc+'|'+g.q+'|'+o.st;
+    if(!groups.has(k)) groups.set(k,{ll:g.ll,q:g.q,why:g.why,st:o.st,loc,items:[]});
     groups.get(k).items.push(o);});
+  // Plusieurs statuts au même endroit (mode TOUS) : repères légèrement décalés pour rester visibles
+  const perLoc={}; groups.forEach(g=>{(perLoc[g.loc]=perLoc[g.loc]||[]).push(g);});
+  Object.values(perLoc).forEach(a=>{if(a.length>1) a.forEach((g,i)=>{g.dx=(i-(a.length-1)/2)*14;});});
   const pts=[];
   groups.forEach(g=>{
     const o0=g.items[0], place=[o0.v.loc,o0.dpt&&('('+o0.dpt+')')].filter(Boolean).join(' ');
@@ -991,23 +1000,32 @@ async function renderMap(){
       '<div class="pl">'+esc(place)+'</div>'+
       g.items.map(o=>'<div class="it"><b>'+esc(o.v.cli||'—')+'</b> '+stBadge(o.st)+'<br>'+esc(String(o.v.ref||'').split('\n')[0])+
         (o.v.ret?'<br>Retour : '+esc(o.v.ret):'')+'<br><a data-open="'+o.id+'">Ouvrir la fiche</a></div>').join('')+'</div>';
-    L.marker(g.ll,{icon:pinIcon(scol,g.items.length,g.q==='approx',sfg),title:place}).bindPopup(html,{maxWidth:320}).addTo(LAYER);
+    const cc=colOf(g.st);
+    L.marker(g.ll,{icon:pinIcon(cc.c,g.items.length,g.q==='approx',cc.f,g.dx),title:place}).bindPopup(html,{maxWidth:320}).addTo(LAYER);
     pts.push(g.ll);
   });
-  const sig=shown.map(o=>o.id).join(',');
+  const sig=state.mst;   // recadrage à l'ouverture et au changement de statut seulement (pas au changement de période ni de données)
   if(sig!==state.mapSig){ state.mapSig=sig;
     if(pts.length) MAP.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:10}); else MAP.setView([46.6,2.4],6); }
-  $('mapleg').innerHTML='<div class="it">'+dotHtml(scol)+'Localisation trouvée ('+ok+')</div>'+
-    '<div class="it"><span class="dot" style="background:'+scol+';border:2px dashed '+shade(scol,-.35)+';box-shadow:none"></span>Localisation approximative ('+ap+')</div>'+
+  $('mapleg').innerHTML=(all
+      ?MAP_ST.map(s=>'<div class="it">'+dotHtml(colOf(s.c).c)+esc(s.c)+' ('+(cnt[s.c]||0)+')</div>').join('')+
+        '<div class="it"><span class="dot" style="background:#fff;border:2px dashed #6b7785;box-shadow:none"></span>Position approximative ('+ap+')</div>'
+      :'<div class="it">'+dotHtml(scol)+'Localisation trouvée ('+ok+')</div>'+
+        '<div class="it"><span class="dot" style="background:'+scol+';border:2px dashed '+shade(scol,-.35)+';box-shadow:none"></span>Localisation approximative ('+ap+')</div>')+
     (none.length?'<details><summary>'+none.length+' non localisée'+(none.length>1?'s':'')+'</summary><ul>'+
       none.map(o=>'<li><a data-open="'+o.id+'">'+esc(o.v.cli||'—')+'</a> — '+esc(o.v.loc||'sans localisation')+'</li>').join('')+'</ul></details>':'');
 }
 // Fenêtre carte : statuts En cours / En attente / Gagné
 const MAP_ST=STATUTS.filter(s=>s.c!=='Perdu');
-function mapPills(){buildPills('mpills',MAP_ST.map(s=>s.c),state.mst,'msig',MAP_ST); moveSlider('mpills','mslider');}
+function mapPills(){
+  buildPills('mpills',['TOUS',...MAP_ST.map(s=>s.c)],state.mst,'msig',MAP_ST); moveSlider('mpills','mslider');
+  // Période des affaires gagnées (date « Commande client le »), visible avec Gagné ou TOUS
+  const per=state.mst==='TOUS'||state.mst==='Gagné'; $('mpergrp').hidden=!per;
+  if(per){buildPills('mppills',PERIODS.map(p=>p.c),state.mper,'mpsig',PERIODS); moveSlider('mppills','mpslider');}
+}
 function openMap(){
   closeList();
-  state.mst=MAP_ST.some(s=>s.c===state.st)?state.st:'En cours'; state.mapSig=null;
+  state.mst=MAP_ST.some(s=>s.c===state.st)?state.st:'En cours'; state.mper=state.mper||'6 mois'; state.mapSig=null;
   $('modalM').classList.add('open');
   mapPills(); renderMap();
 }
@@ -1017,6 +1035,8 @@ $('closeM').addEventListener('click',closeMap);
 $('modalM').addEventListener('mousedown',e=>{if(e.target===$('modalM')) closeMap();});
 $('mpills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.mst=p.dataset.c; mapPills(); renderMap();});
 new ResizeObserver(()=>moveSlider('mpills','mslider')).observe($('mpills'));
+$('mppills').addEventListener('click',e=>{const p=e.target.closest('.pill'); if(!p) return; state.mper=p.dataset.c; mapPills(); renderMap();});
+new ResizeObserver(()=>moveSlider('mppills','mpslider')).observe($('mppills'));
 // ---------- Graphiques : montant par client (camemberts 3D en SVG) ----------
 const PIE_COLS=['#2563eb','#16a34a','#f59e0b','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
 const PERIODS=[{c:'3 mois',m:3,bg:'#16a34a',fg:'#fff'},{c:'6 mois',m:6,bg:'#16a34a',fg:'#fff'},{c:'1 an',m:12,bg:'#16a34a',fg:'#fff'}];
