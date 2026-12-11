@@ -93,6 +93,7 @@ td.clip{max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .dlg textarea.strong{font-weight:700}
 .refrow{display:flex;gap:6px}
 .refrow select{flex:1;min-width:0}
+.dlg .refrow input{flex:1;min-width:0}
 .dlg button.add{padding:0;width:32px;flex:none;font-weight:700;font-size:17px;line-height:1;background:var(--ac);border-color:var(--ac);color:#fff}
 .dlg button.add:hover{background:#1d4ed8;border-color:#1d4ed8}
 td.wide{min-width:320px;max-width:560px}
@@ -160,11 +161,26 @@ tr.sel{background:var(--sel)!important}
 .eurw span{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
 .eurw input::-webkit-inner-spin-button,.eurw input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .eurw input{-moz-appearance:textfield}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
-.grid .span2{grid-column:span 2}
-.grid .span3{grid-column:1/-1}
-.grid .col3{grid-column:3}
+/* Grille de 12 colonnes : un champ normal = 4 (3 par ligne) */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 12px}
+.grid>.f{grid-column:span 4}
+.grid>.span2{grid-column:span 8}
+.grid>.span3{grid-column:1/-1}
+.grid>.col3{grid-column:9 / span 4}
+.grid>.w7{grid-column:span 7}   /* Localisation : plus large */
+.grid>.w1{grid-column:span 1}   /* Dpt : 2 chiffres */
 .hint{font-size:10px;color:#ea580c;margin-top:2px}
+.hint.okh{color:var(--mut)}
+/* Adresse : liste de suggestions sous le champ Localisation */
+.adrw{position:relative}
+.adrl{display:none;position:absolute;left:0;right:0;top:100%;z-index:6;margin-top:2px;background:var(--card);border:1px solid var(--bd);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.22);max-height:260px;overflow:auto;min-width:280px}
+.adrl.open{display:block}
+.adrl .ao{padding:6px 10px;cursor:pointer;line-height:1.3;border-top:1px solid var(--bd)}
+.adrl .ao:first-child{border-top:0}
+.adrl .ao b{display:block;font-weight:600}
+.adrl .ao b i{font-style:normal;font-weight:400;font-size:10px;color:var(--ac);margin-left:6px}
+.adrl .ao span{font-size:11px;color:var(--mut)}
+.adrl .ao.on,.adrl .ao:hover{background:var(--sel)}
 .req{color:#dc2626;font-weight:700;margin-left:3px}
 .dlg .f.bad input,.dlg .f.bad select,.dlg .f.bad textarea,.dlg .f.bad .cur{border-color:#dc2626;box-shadow:0 0 0 1px #dc2626}
 .dlg .f.bad label{color:#dc2626}
@@ -173,7 +189,7 @@ tr.sel{background:var(--sel)!important}
 .dlg .asaprow input[type=text]{font-weight:600;color:#dc2626}
 .asaprow [hidden]{display:none}
 .dlg .f label.asap{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap;cursor:pointer}
-@media (max-width:640px){.grid{grid-template-columns:1fr}.grid .span2,.grid .span3,.grid .col3{grid-column:auto}}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.grid>.f,.grid>.span2,.grid>.span3,.grid>.col3,.grid>.w7,.grid>.w1{grid-column:auto}}
 
 /* Vue carte */
 .foot .left{display:flex;align-items:center;gap:10px}
@@ -327,7 +343,7 @@ const COLS=[
   {k:'cli', re:/^client$/,             lbl:'Client',            cls:'clip'},
   {k:'ret', re:/^date(de)?retour$/,    lbl:'Date de retour',    date:true},
   {k:'ref', re:/^refprojet$/,          lbl:'Projet',            cls:'wrap'},
-  {k:'loc', re:/^localisation$/,       lbl:'Localisation'},
+  {k:'loc', re:/^localisation$/,       lbl:'Localisation',      short:true},
   {k:'ach', re:/^achiffrerpourle$/,    lbl:'À chiffrer pour le',date:true},
   {k:'mnt', re:/^montant$/,            lbl:'Montant',           money:true},
   {k:'qui', re:/^qui$/,                lbl:'Qui',               choice:true, edit:true},
@@ -352,7 +368,7 @@ const SECTIONS=[
   {t:'DÉCISION',     re:[/^nogo(le)?$/,/^raisons?$/,/^retourclientfait$/,/^commandeclientle$/]},
   {t:'SUIVI',        re:[/^actions$/]},
 ];
-const WIDE={refprojet:'span3',contact:'',actions:'span3',montant:'col3'};
+const WIDE={refprojet:'span3',contact:'',actions:'span3',montant:'col3',localisation:'w7',dpt:'w1'};
 // Libellés propres à la fiche (clé = ID normalisé)
 const LABELS={dateretour:'Date de retour souhaitée (Client)',refprojet:'Projet'};
 // Champs obligatoires de la fiche (clé = ID normalisé)
@@ -476,6 +492,8 @@ function totalRow(cols,list){
   const sum=list.reduce((s,o)=>s+(o.mnt||0),0), after=cols.length-i-1;
   return '<tr>'+(i?'<td colspan="'+i+'" class="tl">Total</td>':'')+'<td class="num">'+esc(fmtEur(sum))+'</td>'+(after?'<td colspan="'+after+'"></td>':'')+'</tr>';
 }
+// Adresse complète « …, 69680 Chassieu » ou « 69680 Chassieu » : le tableau n'affiche que la ville
+function locShort(s){const m=String(s||'').match(/\b\d{5}\s+([^,]+?)\s*$/); return m?m[1]:String(s||'');}
 function lastLine(t){const l=String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);return {last:l[l.length-1]||'',n:l.length};}
 
 function render(){
@@ -508,6 +526,7 @@ function render(){
       if(c.choice) html=badge(v,qc);
       else if(c.last&&v){const L=lastLine(v);
         html=L.n>1?`<span class="last">${esc(L.last)}<span class="more">(+${L.n-1})</span></span><span class="full">${esc(v)}</span>`:esc(v);}
+      else if(c.short&&v){const s=locShort(v); html=s!==v?'<span title="'+esc(v)+'">'+esc(s)+'</span>':esc(v);}
       else html=esc(v);
       return `<td${cls?` class="${cls}"`:''}${c.cls==='clip'?` title="${esc(v)}"`:''}${c.edit?` data-edit="${c.k}"`:''}>${html||'<span class="zero">—</span>'}</td>`;
     }).join('')+'</tr>').join('')
@@ -628,10 +647,12 @@ function fieldHtml(m,o,i){
     const canAdd=m.visCol&&!dis&&nk==='client';   // ajout réservé aux clients (pas aux utilisateurs)
     inp=`<div class="refrow"><select id="${id}"${dis}>${refOptions(m,refOf(m,v))}</select>${canAdd?`<button type="button" class="add" data-addref="${esc(m.colId)}" data-sel="${id}" title="Ajouter à la liste">+</button>`:''}</div>`;}
   else if(m.type==='Numeric'||m.type==='Int'){kind='num';inp=`<input type="number" id="${id}" value="${nk==='montant'&&!v?'':(v??'')}"${nk==='montant'?' step="0.01" data-selall="1"':''}${dis}>`;
-    if(nk==='montant') inp=`<div class="eurw">${inp}<span>€</span></div>`;}
+    if(nk==='montant') inp=`<div class="eurw">${inp}<span>€</span></div>`;
+    if(/^distance/.test(nk)) inp=`<div class="refrow">${inp}<button type="button" class="add" data-calcdist="${id}" title="Calculer la distance par la route depuis MTS (Chassieu)"${dis}>↻</button></div><div class="hint okh" id="${id}_h"></div>`;}
   else{kind='text';
     if(m.wo.wrap||nk==='actions'){const rowsN=nk==='actions'?8:Math.min(6,Math.max(2,String(v??'').split('\n').length));
       inp=`<textarea id="${id}"${nk==='refprojet'?' class="strong"':''} rows="${rowsN}"${dis}>${esc(v??'')}</textarea>`;}
+    else if(nk==='localisation') inp=`<div class="adrw"><input type="text" id="${id}" value="${esc(v??'')}" autocomplete="off" data-adr="1" placeholder="Adresse, ville ou code postal…"${dis}><div class="adrl" id="${id}_l"></div></div>`;
     else inp=`<input type="text" id="${id}" value="${esc(v??'')}"${dis}>`;}
   m._kind=kind; m._id=id;
   const req=REQUIRED.includes(nk);
@@ -728,6 +749,60 @@ const clearBad=e=>{const f=e.target.closest&&e.target.closest('.f.bad'); if(f) f
 // Montant : tout le contenu est sélectionné à l'entrée dans le champ (la saisie remplace l'ancienne valeur)
 $('dlg').addEventListener('focusin',e=>{const t=e.target; if(t.dataset&&t.dataset.selall){t.select(); t.dataset.justsel='1';}});
 $('dlg').addEventListener('mouseup',e=>{const t=e.target; if(t.dataset&&t.dataset.justsel){delete t.dataset.justsel; e.preventDefault();}});
+// ---------- Adresse : suggestions (Géoplateforme IGN / BAN), Dpt et distance par la route depuis MTS ----------
+const MTS_ORIG=[4.959099,45.732415];   // 19 rue des Frères Lumière, 69680 Chassieu (lon, lat)
+const ADR_TYPES={housenumber:'Adresse',street:'Voie',locality:'Lieu-dit',municipality:'Commune'};
+// Valeur enregistrée : « 19 Rue des Frères Lumière, 69680 Chassieu » ou « 69680 Chassieu » pour une commune
+function adrValue(p){const cp=((p.postcode||'')+' '+(p.city||'')).trim(); return p.type==='municipality'?cp:(p.name?p.name+', '+cp:p.label);}
+async function adrSearch(q,limit){const r=await fetch('https://data.geopf.fr/geocodage/search?q='+encodeURIComponent(q)+'&limit='+(limit||6)+'&autocomplete=1');
+  if(!r.ok) throw new Error('HTTP '+r.status); return (await r.json()).features||[];}
+async function routeKm(lonlat){
+  const r=await fetch('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=fastest&start='+MTS_ORIG.join(',')+'&end='+lonlat.join(',')+'&distanceUnit=kilometer&timeUnit=minute&getSteps=false&getBbox=false');
+  if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json(); return {km:j.distance,min:j.duration};}
+const fmtDur=m=>{m=Math.round(m); return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');};
+function cardInput(re){const m=(state.cardFields||[]).find(x=>re.test(norm(x.colId))); return m?$(m._id):null;}
+// Remplit Dpt et Distance à partir d'une adresse trouvée
+async function applyAdr(f){
+  const p=f.properties, dpt=cardInput(/^dpt$/), dist=cardInput(/^distance/), code=String(p.context||'').split(',')[0].trim();
+  if(dpt&&code&&!dpt.disabled){dpt.value=code; dpt.dispatchEvent(new Event('input',{bubbles:true}));}
+  if(!dist||dist.disabled) return;
+  const h=$(dist.id+'_h'); if(h){h.classList.add('okh'); h.textContent='Calcul de la distance…';}
+  try{const r=await routeKm(f.geometry.coordinates); dist.value=Math.round(r.km);
+    if(h) h.textContent='Par la route depuis MTS Chassieu : '+Math.round(r.km)+' km · '+fmtDur(r.min);}
+  catch(e){if(h){h.classList.remove('okh'); h.textContent='Distance non calculée ('+(e.message||e)+')';}}
+}
+let adrT=null;
+function adrClose(l){if(l){l.classList.remove('open'); l.innerHTML='';}}
+function adrPick(t,i){const f=(t._adr||[])[i]; if(!f) return; t.value=adrValue(f.properties); adrClose($(t.id+'_l')); applyAdr(f);}
+$('dlg').addEventListener('input',e=>{const t=e.target; if(!t.dataset||!t.dataset.adr) return;
+  const l=$(t.id+'_l'), q=t.value.trim(); clearTimeout(adrT);
+  if(q.length<3){adrClose(l); return;}
+  adrT=setTimeout(async()=>{try{const fs=await adrSearch(q,6); if(t.value.trim()!==q) return;
+    t._adr=fs; t._adrI=-1;
+    l.innerHTML=fs.length?fs.map((f,i)=>'<div class="ao" data-i="'+i+'"><b>'+esc(adrValue(f.properties))+'<i>'+(ADR_TYPES[f.properties.type]||'')+'</i></b><span>'+esc(f.properties.context||'')+'</span></div>').join('')
+      :'<div class="ao" style="cursor:default"><span>Aucune adresse trouvée</span></div>';
+    l.classList.add('open');}catch(_){adrClose(l);}},250);
+});
+$('dlg').addEventListener('mousedown',e=>{const o=e.target.closest('.adrl .ao[data-i]'); if(!o) return; e.preventDefault();
+  adrPick(o.closest('.adrw').querySelector('input'),Number(o.dataset.i));});
+// Clavier dans la liste : ↑ ↓ pour choisir, Entrée pour valider, Échap pour fermer (sans fermer la fiche)
+$('dlg').addEventListener('keydown',e=>{const t=e.target; if(!t.dataset||!t.dataset.adr) return; const l=$(t.id+'_l');
+  if(!l||!l.classList.contains('open')) return; const n=(t._adr||[]).length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault(); if(!n) return;
+    t._adrI=e.key==='ArrowDown'?(t._adrI+1)%n:(t._adrI<=0?n-1:t._adrI-1);
+    l.querySelectorAll('.ao').forEach((x,i)=>x.classList.toggle('on',i===t._adrI));}
+  else if(e.key==='Enter'){e.preventDefault(); e.stopPropagation(); if(n) adrPick(t,Math.max(0,t._adrI));}
+  else if(e.key==='Escape'){e.stopPropagation(); adrClose(l);}
+});
+$('dlg').addEventListener('focusout',e=>{const t=e.target; if(t.dataset&&t.dataset.adr) setTimeout(()=>adrClose($(t.id+'_l')),150);});
+// Bouton ↻ : recalcule Dpt et distance à partir de la localisation déjà saisie
+$('dlg').addEventListener('click',async e=>{const b=e.target.closest('[data-calcdist]'); if(!b) return;
+  const loc=cardInput(/^localisation$/), dpt=cardInput(/^dpt$/), h=$(b.dataset.calcdist+'_h'), lv=loc?loc.value.trim():'';
+  if(!lv){if(h){h.classList.remove('okh'); h.textContent='Renseignez d\'abord la localisation.';} return;}
+  const q=/\b\d{5}\b/.test(lv)?lv:(cleanLoc(lv)+' '+(dpt?dpt.value.trim():'')).trim();
+  try{const fs=await adrSearch(q,1); if(!fs.length) throw new Error('adresse introuvable'); await applyAdr(fs[0]);}
+  catch(e2){if(h){h.classList.remove('okh'); h.textContent='Distance non calculée ('+(e2.message||e2)+')';}}
+});
 $('dlg').addEventListener('input',clearBad); $('dlg').addEventListener('change',clearBad);
 // Case ASAP : remplace la date par le texte « ASAP » ; décochée, la date revient
 $('dlg').addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.asap; if(!id) return;
@@ -800,7 +875,7 @@ function openPrint(){
   const title=`Consultations ${parts.join(' – ')} au ${new Date().toLocaleDateString('fr-FR')}`;
   const body=n?shown.map(o=>'<tr>'+cols.map(c=>{
       const v=o.v[c.k], late=c.k==='ret'&&state.st==='En cours'&&o.s.ret!==Infinity&&o.s.ret<today;
-      const h=(c.last&&v)?esc(lastLine(v).last):esc(v);
+      const h=(c.last&&v)?esc(lastLine(v).last):(c.short&&v)?esc(locShort(v)):esc(v);
       const cls=[c.date?'n':'',c.money?'num':'',late?'late':''].join(' ').trim();
       return `<td${cls?` class="${cls}"`:''}>${h||'—'}</td>`;
     }).join('')+'</tr>').join('')
@@ -842,6 +917,8 @@ function depCenter(d){
 function geocode(loc,dpt){
   const key=nm(loc)+'|'+dpt;
   if(!GEO.has(key)) GEO.set(key,(async()=>{
+    if(/\b\d{5}\b/.test(String(loc))){ try{const f=(await adrSearch(String(loc),1))[0];   // adresse complète (saisie avec suggestions)
+      if(f&&f.properties.score>=0.5) return {ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],q:'ok'};}catch(_){} }
     const c=cleanLoc(loc);
     const find=async(n,d)=>{try{return (await getJSON('https://geo.api.gouv.fr/communes?nom='+encodeURIComponent(n)+(d?'&codeDepartement='+d:'')+'&fields=nom,centre,codeDepartement&boost=population&limit=5')).filter(x=>x.centre);}catch(_){return [];}};
     const ll=x=>[x.centre.coordinates[1],x.centre.coordinates[0]];
